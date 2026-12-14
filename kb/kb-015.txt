@@ -1,0 +1,3 @@
+- id: kb-015
+  topic: orders
+  text: Orders can be cancelled only before packing begins; once packed or shipped, cancellations are not available. For damaged, leaked, or incorrect items, share photos with support within 48 hours of delivery for a free replacement or refund.

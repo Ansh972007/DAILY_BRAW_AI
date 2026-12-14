@@ -1,3 +1,5 @@
 # tests/
 
-Automated tests. **None in Phase 0.** Pytest will be added from Phase 1 (KB/loader) and Phase 3 (search/flags).
+Automated `pytest` suite (mocked/local unit tests; no live Gemini API calls).
+
+- `test_phase1_baseline.py` — validates `kb/` entries, `eval/questions.txt` & `eval/expected.md`, `baseline.py` contract, and `backend/llm.py` token extraction / error handling / rate-limit retries.

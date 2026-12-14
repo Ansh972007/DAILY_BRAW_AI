@@ -6,26 +6,35 @@ Assignment source: [docs/assignment/Tech-Intern-Take-home-Assignment.pdf](docs/a
 
 ## Current status
 
-**Phase 0 complete (documentation and git foundation).** There is no application to run yet. Do not expect a chatbot or order tool until later approved phases.
+**Phase 1 (`in_progress`, local `.venv` without Docker):** Brew Buddy baseline (`baseline.py`, `backend/llm.py`, 18 `kb/` entries, 15 frozen questions in `eval/`, and unit tests) is implemented. Live Gemini eval (`results_baseline.json`) is waiting for `GEMINI_API_KEY` in `.env`. A customer landing UI is also staged in `UI/`.
 
 | Phase | What | Status |
 | --- | --- | --- |
-| 0 | Research, architecture, agent docs, git | Done (this handoff) |
-| 1 | Brew Buddy baseline + eval | Not started |
+| 0 | Research, architecture, agent docs, git | Done (`fbb1173` on `main`) |
+| 1 | Brew Buddy baseline + eval | In progress (unit tests pass; awaiting `.env` key for live eval) |
 | 2 | BM25 optimization + comparison | Not started |
 | 3 | Order support tool | Not started |
 | 4 | Tests, README 5-minute run, demo | Not started |
 
-## How to run (under 5 minutes) — after Phase 1+
+## How to run (under 5 minutes) — local `.venv` (no Docker during dev)
 
-Commands will be filled when `baseline.py` and the FastAPI app exist. Planned flow:
+1. Ensure Python 3.14 and create/activate `.venv`:
+   ```powershell
+   python -m venv .venv
+   .\.venv\Scripts\Activate.ps1
+   pip install -r requirements.txt
+   ```
+2. Copy `.env.example` to `.env` and set `GEMINI_API_KEY` (default model: `gemini-2.5-flash-lite`).
+3. Run unit tests (no API key required):
+   ```powershell
+   pytest -v
+   ```
+4. Run the Brew Buddy baseline eval (writes `results_baseline.json`):
+   ```powershell
+   python baseline.py
+   ```
 
-1. Python 3.14, create `.venv`, `pip install -r requirements.txt`
-2. Copy `.env.example` to `.env` and set `GEMINI_API_KEY`
-3. Run baseline eval, then optimized eval
-4. Start the order-support UI
-
-Until then, read [AGENTS.md](AGENTS.md), [GOALS.md](GOALS.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+See [AGENTS.md](AGENTS.md), [GOALS.md](GOALS.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Results (Part B)
 
