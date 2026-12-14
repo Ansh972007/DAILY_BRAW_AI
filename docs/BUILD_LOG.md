@@ -150,3 +150,9 @@ Chronological record of meaningful work. Do not invent commands or results.
   - `.\.venv\Scripts\python.exe -m pytest -v` → `31 passed, 1 warning in 33.78s`
   - Live FastAPI health & catalog check (`http://127.0.0.1:8000/api/health`, `/api/products`, `/`) → `status: ok`, 3 healthy Key Shelf slots (`gemini-fast`, `gemini-strong`, `openrouter-backup`), `email_auth.ready: true`, `products_count: 4`.
 - **Status:** Ready for owner review and commit/push.
+
+## 2026-12-15 — Key Shelf Prompt-Based Key Alternation & 4-Layer Fallback System
+
+- **Task ID:** KEYSHELF-002
+- **Objective:** Extend `KeyShelf` and `AssistantRouter` with multi-key pool rotation (`GEMINI_API_KEYS`, `GEMINI_API_KEY_ALT`, `OPENROUTER_API_KEYS`, etc.), prompt-based tier/provider alternation (`select_routing_strategy`), 4-stage failover + deterministic SQL/KB local fallback, unit tests, and AI notes documentation.
+- **Changed files:** `.env.example`, `backend/key_shelf.py`, `backend/router.py`, `tests/test_phase3_assistant.py`, `AI_NOTES.md`, `docs/BUILD_LOG.md`.

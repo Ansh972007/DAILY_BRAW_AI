@@ -87,8 +87,8 @@ class AssistantRouter:
                     entities.append(val)
         return entities
 
-    def select_model_tier(self, query: str, has_sql_and_kb: bool) -> str:
-        """Choose 'strong' for medical, angry, Hinglish, or hybrid queries; else 'fast'."""
+    def select_routing_strategy(self, query: str, has_sql_and_kb: bool) -> tuple[str, str | None, str]:
+        """Select model tier, optional preferred provider, and routing reason from the user prompt."""
         tokens = set(tokenize(query))
         if (
             is_medical_query(query)
@@ -97,8 +97,21 @@ class AssistantRouter:
             or has_sql_and_kb
             or len(query.split()) > 25
         ):
-            return "strong"
-        return "fast"
+            return "strong", "gemini", "complex-or-sensitive"
+
+        creative_terms = {
+            "recommend", "suggest", "compare", "best", "pairing", "flavor", "flavour",
+            "taste", "notes", "difference", "customize", "customise", "craft",
+        }
+        if bool(tokens & creative_terms):
+            return "fast", None, "prompt-alternating-craft"
+
+        return "fast", "gemini", "fast-lookup"
+
+    def select_model_tier(self, query: str, has_sql_and_kb: bool) -> str:
+        """Choose 'strong' for medical, angry, Hinglish, or hybrid queries; else 'fast'."""
+        tier, _, _ = self.select_routing_strategy(query, has_sql_and_kb)
+        return tier
 
     async def _fetch_store_sql_context(
         self,
@@ -246,13 +259,17 @@ class AssistantRouter:
             current_datetime=current_datetime,
             context_block=context_block,
         )
-        preferred_tier = self.select_model_tier(
+        preferred_tier, preferred_provider, route_reason = self.select_routing_strategy(
             question, has_sql_and_kb=bool(sql_blocks and kb_entries)
         )
 
         try:
             llm_result = await self.key_shelf.generate_with_failover(
-                system_prompt, question, preferred_tier=preferred_tier
+                system_prompt,
+                question,
+                preferred_tier=preferred_tier,
+                prompt_hint=question,
+                preferred_provider=preferred_provider,
             )
             answer_text = llm_result["answer"]
             model_used = llm_result["model_used"]
@@ -290,6 +307,7 @@ class AssistantRouter:
             "session_id": session_id,
             "answer": answer_text,
             "preferred_tier": preferred_tier,
+            "route_reason": route_reason,
             "model_used": model_used,
             "slot_used": slot_used,
             "failover_attempts": failovers,

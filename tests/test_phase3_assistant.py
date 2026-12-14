@@ -197,3 +197,62 @@ def test_key_shelf_discovers_and_invokes_openrouter_backup(monkeypatch: pytest.M
     assert captured["url"] == "https://openrouter.ai/api/v1/chat/completions"
     assert captured["headers"]["Authorization"] == "Bearer sk-or-test-key"
     assert captured["json"]["model"] == "openrouter/free"
+
+
+def test_key_shelf_multi_key_alternation_and_prompt_routing(monkeypatch: pytest.MonkeyPatch) -> None:
+    from backend.router import AssistantRouter
+    from backend.memory import ChatMemoryManager
+    from backend.retriever import BM25Retriever, load_kb_entries
+
+    monkeypatch.setattr("backend.key_shelf.load_dotenv", lambda *a, **k: False)
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-gem-1")
+    monkeypatch.setenv("GEMINI_API_KEYS", "fake-gem-1,fake-gem-2")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "fake-or-1")
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+
+    shelf = KeyShelf()
+    summary = shelf.configured_slot_summary()
+    slot_names = [s["name"] for s in summary]
+    assert "gemini-fast" in slot_names
+    assert "gemini-fast-alt-2" in slot_names
+    assert "openrouter-backup" in slot_names
+    assert "fake-gem-1" not in str(summary)
+    assert "fake-gem-2" not in str(summary)
+
+    # Same-tier consecutive calls rotate between alternating Gemini key slots (even with preferred_provider)
+    first_order = [
+        s.name
+        for s in shelf.ordered_slots("fast", prompt_hint="What is the price of cold brew?", preferred_provider="gemini")
+        if s.tier == "fast"
+    ]
+    second_order = [
+        s.name
+        for s in shelf.ordered_slots("fast", prompt_hint="What is the price of cold brew?", preferred_provider="gemini")
+        if s.tier == "fast"
+    ]
+    assert set(first_order) == {"gemini-fast", "gemini-fast-alt-2"}
+    assert first_order[0] != second_order[0]
+
+    # Prompt-based routing + deterministic fallback when all LLM keys fail
+    async def _always_fail(slot, system, user):
+        raise asyncio.TimeoutError()
+
+    monkeypatch.setattr(shelf, "_invoke_slot", _always_fail)
+    store = FakeOrderStore()
+    cache = InMemoryTTLCache()
+    router = AssistantRouter(
+        db=store,
+        cache=cache,
+        retriever=BM25Retriever(load_kb_entries()),
+        key_shelf=shelf,
+        memory=ChatMemoryManager(db=store, cache=cache),
+    )
+
+    assert router.select_routing_strategy("Recommend the best cold brew flavor", False)[2] == "prompt-alternating-craft"
+    assert router.select_routing_strategy("I am pregnant can I drink cold brew?", False)[0] == "strong"
+
+    fallback_res = asyncio.run(router.handle_chat(session_id="fb-test", question="Where is order DB10231?"))
+    assert fallback_res["slot_used"] == "fallback"
+    assert fallback_res["model_used"] == "deterministic-fallback"
+    assert "DB10231" in fallback_res["answer"]

@@ -1,11 +1,12 @@
-"""Key Shelf and async model failover manager (fast/strong/backup tiers, timeout & circuit breaker)."""
+"""Key Shelf and async model failover manager (prompt-based alternation, multi-key rotation, timeout & circuit breaker)."""
 
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import os
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
@@ -17,85 +18,126 @@ from google.genai import types
 from backend.llm import _extract_usage
 
 
+def _parse_key_pool(single_env: str, multi_env: str, alt_env: str = "") -> list[str]:
+    """Collect unique, non-empty API keys from primary, comma-separated, and alt env vars."""
+    raw_items: list[str] = []
+    for var_name in (single_env, multi_env, alt_env):
+        if not var_name:
+            continue
+        raw = os.getenv(var_name, "").strip()
+        if raw:
+            raw_items.extend(part.strip() for part in raw.split(","))
+
+    unique: list[str] = []
+    for item in raw_items:
+        if item and item not in unique:
+            unique.append(item)
+    return unique
+
+
 @dataclass(frozen=True)
 class ModelSlot:
-    """Single configured provider/model candidate on the Key Shelf."""
+    """Single configured provider/model/key candidate on the Key Shelf."""
 
     name: str
     provider: str  # "gemini" | "openai" | "groq" | "openrouter"
     model_id: str
     tier: str  # "fast" | "strong" | "backup"
     timeout_s: float
+    api_key: str = field(default="", repr=False, compare=False)
 
 
 class KeyShelf:
-    """Manages configured model slots, timeouts, circuit breakers, and cross-model failover."""
+    """Manages configured key pools, prompt-based alternation, timeouts, circuit breakers, and failover."""
 
     def __init__(self, cooldown_seconds: float = 60.0) -> None:
         load_dotenv()
         self.cooldown_seconds = cooldown_seconds
         self._unhealthy_until: dict[str, float] = {}
+        self._gemini_clients: dict[str, genai.Client] = {}
         self._gemini_client: genai.Client | None = None
+        self._rr_counter: int = 0
         self._slots = self._discover_slots()
 
     def _discover_slots(self) -> list[ModelSlot]:
         slots: list[ModelSlot] = []
-        gemini_key = os.getenv("GEMINI_API_KEY", "").strip()
+        gemini_keys = _parse_key_pool("GEMINI_API_KEY", "GEMINI_API_KEYS", "GEMINI_API_KEY_ALT")
         primary_gemini = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip() or "gemini-3.5-flash-lite"
         strong_gemini = os.getenv("GEMINI_STRONG_MODEL", "gemini-3.5-flash").strip()
+        fast_timeout = float(os.getenv("LLM_FAST_TIMEOUT_S", "5.0"))
+        strong_timeout = float(os.getenv("LLM_STRONG_TIMEOUT_S", "8.0"))
 
-        if gemini_key:
-            self._gemini_client = genai.Client(api_key=gemini_key)
+        for idx, g_key in enumerate(gemini_keys, start=1):
+            client = genai.Client(api_key=g_key)
+            self._gemini_clients[g_key] = client
+            if self._gemini_client is None:
+                self._gemini_client = client
+            suffix = "" if idx == 1 else f"-alt-{idx}"
             slots.append(
                 ModelSlot(
-                    name="gemini-fast",
+                    name=f"gemini-fast{suffix}",
                     provider="gemini",
                     model_id=primary_gemini,
                     tier="fast",
-                    timeout_s=float(os.getenv("LLM_FAST_TIMEOUT_S", "5.0")),
+                    timeout_s=fast_timeout,
+                    api_key=g_key,
                 )
             )
             if strong_gemini and strong_gemini != primary_gemini:
                 slots.append(
                     ModelSlot(
-                        name="gemini-strong",
+                        name=f"gemini-strong{suffix}",
                         provider="gemini",
                         model_id=strong_gemini,
                         tier="strong",
-                        timeout_s=float(os.getenv("LLM_STRONG_TIMEOUT_S", "8.0")),
+                        timeout_s=strong_timeout,
+                        api_key=g_key,
                     )
                 )
 
-        if os.getenv("OPENAI_API_KEY", "").strip():
+        for idx, o_key in enumerate(
+            _parse_key_pool("OPENAI_API_KEY", "OPENAI_API_KEYS", "OPENAI_API_KEY_ALT"), start=1
+        ):
+            suffix = "" if idx == 1 else f"-alt-{idx}"
             slots.append(
                 ModelSlot(
-                    name="openai-backup",
+                    name=f"openai-backup{suffix}",
                     provider="openai",
                     model_id=os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip(),
                     tier="backup",
-                    timeout_s=float(os.getenv("LLM_STRONG_TIMEOUT_S", "8.0")),
+                    timeout_s=strong_timeout,
+                    api_key=o_key,
                 )
             )
 
-        if os.getenv("GROQ_API_KEY", "").strip():
+        for idx, gr_key in enumerate(
+            _parse_key_pool("GROQ_API_KEY", "GROQ_API_KEYS", "GROQ_API_KEY_ALT"), start=1
+        ):
+            suffix = "" if idx == 1 else f"-alt-{idx}"
             slots.append(
                 ModelSlot(
-                    name="groq-backup",
+                    name=f"groq-backup{suffix}",
                     provider="groq",
                     model_id=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b").strip(),
                     tier="backup",
-                    timeout_s=float(os.getenv("LLM_FAST_TIMEOUT_S", "5.0")),
+                    timeout_s=fast_timeout,
+                    api_key=gr_key,
                 )
             )
 
-        if os.getenv("OPENROUTER_API_KEY", "").strip():
+        for idx, or_key in enumerate(
+            _parse_key_pool("OPENROUTER_API_KEY", "OPENROUTER_API_KEYS", "OPENROUTER_API_KEY_ALT"),
+            start=1,
+        ):
+            suffix = "" if idx == 1 else f"-alt-{idx}"
             slots.append(
                 ModelSlot(
-                    name="openrouter-backup",
+                    name=f"openrouter-backup{suffix}",
                     provider="openrouter",
                     model_id=os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free",
                     tier="backup",
-                    timeout_s=float(os.getenv("LLM_STRONG_TIMEOUT_S", "8.0")),
+                    timeout_s=strong_timeout,
+                    api_key=or_key,
                 )
             )
 
@@ -116,25 +158,65 @@ class KeyShelf:
             for slot in self._slots
         ]
 
-    def ordered_slots(self, preferred_tier: str) -> list[ModelSlot]:
-        """Order healthy slots starting with preferred_tier, then remaining slots as failover."""
+    def ordered_slots(
+        self,
+        preferred_tier: str,
+        *,
+        prompt_hint: str = "",
+        preferred_provider: str | None = None,
+    ) -> list[ModelSlot]:
+        """Order healthy slots by prompt-selected tier/provider while alternating keys within each tier."""
         now = time.monotonic()
         healthy = [s for s in self._slots if now >= self._unhealthy_until.get(s.name, 0.0)]
         candidates = healthy or list(self._slots)
 
         if preferred_tier == "strong":
             priority = {"strong": 0, "fast": 1, "backup": 2}
+        elif preferred_tier == "backup":
+            priority = {"backup": 0, "fast": 1, "strong": 2}
         else:
             priority = {"fast": 0, "strong": 1, "backup": 2}
-        return sorted(candidates, key=lambda s: priority.get(s.tier, 9))
+
+        buckets: dict[int, list[ModelSlot]] = {}
+        for slot in candidates:
+            rank = priority.get(slot.tier, 9)
+            buckets.setdefault(rank, []).append(slot)
+
+        # Deterministic prompt-based + round-robin offset so consecutive or distinct prompts alternate keys
+        seed = getattr(self, "_rr_counter", 0)
+        self._rr_counter = seed + 1
+        if prompt_hint:
+            seed += int(hashlib.blake2b(prompt_hint.encode("utf-8"), digest_size=2).hexdigest(), 16)
+
+        ordered: list[ModelSlot] = []
+        for rank in sorted(buckets):
+            group = buckets[rank]
+            if preferred_provider:
+                preferred = [s for s in group if s.provider == preferred_provider]
+                others = [s for s in group if s.provider != preferred_provider]
+                if len(preferred) > 1:
+                    off = seed % len(preferred)
+                    preferred = preferred[off:] + preferred[:off]
+                if len(others) > 1:
+                    off = seed % len(others)
+                    others = others[off:] + others[:off]
+                group = preferred + others
+            elif len(group) > 1:
+                offset = seed % len(group)
+                group = group[offset:] + group[:offset]
+            ordered.extend(group)
+        return ordered
 
     async def _invoke_slot(self, slot: ModelSlot, system: str, user: str) -> tuple[str, int, int]:
         if slot.provider == "gemini":
-            if self._gemini_client is None:
+            client = self._gemini_clients.get(slot.api_key) if slot.api_key else None
+            if client is None:
+                client = self._gemini_client
+            if client is None:
                 raise RuntimeError("GEMINI_API_KEY is not configured.")
             config = types.GenerateContentConfig(system_instruction=system)
             resp = await asyncio.wait_for(
-                self._gemini_client.aio.models.generate_content(
+                client.aio.models.generate_content(
                     model=slot.model_id,
                     contents=user,
                     config=config,
@@ -148,15 +230,15 @@ class KeyShelf:
         headers: dict[str, str] = {}
         if slot.provider == "openai":
             url = "https://api.openai.com/v1/chat/completions"
-            api_key = os.getenv("OPENAI_API_KEY", "").strip()
+            api_key = slot.api_key or os.getenv("OPENAI_API_KEY", "").strip()
         elif slot.provider == "openrouter":
             url = "https://openrouter.ai/api/v1/chat/completions"
-            api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+            api_key = slot.api_key or os.getenv("OPENROUTER_API_KEY", "").strip()
             headers["HTTP-Referer"] = os.getenv("OPENROUTER_REFERER", "http://127.0.0.1:8000")
             headers["X-Title"] = "Daily Brew AI"
         else:
             url = "https://api.groq.com/openai/v1/chat/completions"
-            api_key = os.getenv("GROQ_API_KEY", "").strip()
+            api_key = slot.api_key or os.getenv("GROQ_API_KEY", "").strip()
 
         headers["Authorization"] = f"Bearer {api_key}"
 
@@ -188,9 +270,19 @@ class KeyShelf:
         user: str,
         *,
         preferred_tier: str = "fast",
+        prompt_hint: str = "",
+        preferred_provider: str | None = None,
     ) -> dict[str, Any]:
-        """Try ordered Key Shelf slots; switch models automatically on timeout, 429, or 5xx."""
-        slots = self.ordered_slots(preferred_tier)
+        """Alternate keys per prompt and automatically fail over across keys, tiers, and providers."""
+        try:
+            slots = self.ordered_slots(
+                preferred_tier,
+                prompt_hint=prompt_hint or user,
+                preferred_provider=preferred_provider,
+            )
+        except TypeError:
+            # Backwards-compatible fallback for subclasses with 1-arg ordered_slots(preferred_tier)
+            slots = self.ordered_slots(preferred_tier)
         if not slots:
             raise RuntimeError("No LLM API keys are configured on the Key Shelf.")
 

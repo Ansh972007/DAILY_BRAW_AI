@@ -134,3 +134,21 @@ This file is updated only when those events actually happen. Entries below are *
      - **4-Chapter Story Cinema & Visual Experience Vignettes** (`ExperienceAndSpotlightSection.jsx`) + **Visual Spotlight Menu Cards** (`StickyMenuSection.jsx`) resolving real product photography per item instead of stale tab fallbacks.
      - **Global Search Modal** (`CatalogSearchModal.jsx`), **`localStorage` Bag Persistence + `BREW15`/`DAILY10` Promo Codes** (`OrderBagDrawer.jsx`), and **Community Review Composer** (`ReviewsLocationsFooterSection.jsx`).
 - **Impact:** Verified with `.\.venv\Scripts\python.exe -m pytest -v` (`31 passed`) and `Push-Location UI; npm run build; Pop-Location` (`1965 modules`).
+
+### Key Shelf Architecture — 2026-12-15 — Prompt-Based Key Alternation & Multi-Layer Fallback System
+
+- **Concept & Engineering Goal:** Avoid hitting per-key RPM/TPM rate limits or latency stalls in production while reserving stronger reasoning models for complex/sensitive customer queries.
+- **How Keys & Models Alternate by User Prompt (`backend/router.py` + `backend/key_shelf.py`):**
+  1. **Prompt Intent & Complexity Routing (`AssistantRouter.select_routing_strategy`):**
+     - **Complex / Sensitive (`strong` tier):** Medical safety queries (`kb-003`), angry/refund complaints, Hinglish queries, hybrid `Store SQL + KB` questions, or prompts longer than 25 words route to `strong` (`gemini-3.5-flash`).
+     - **Exploration / Craft (`prompt-alternating-craft`):** Open-ended recommendation, flavor comparison, and pairing prompts avoid locking to a single provider and alternate smoothly across available slots.
+     - **Simple Factual / Lookup (`fast` tier):** Price, SKU availability, or short order lookups use `fast` (`gemini-3.5-flash-lite`) for lowest latency and token cost.
+  2. **Multi-Key Pool Rotation (`_parse_key_pool` + `KeyShelf.ordered_slots`):**
+     - `KeyShelf` automatically discovers single and comma-separated key pools from `.env` (`GEMINI_API_KEY`, `GEMINI_API_KEYS`, `GEMINI_API_KEY_ALT`, plus optional `OPENROUTER_API_KEY` / `OPENAI_API_KEY` / `GROQ_API_KEY`), registering distinct slots (`gemini-fast`, `gemini-fast-alt-2`, `gemini-strong`, `openrouter-backup`, etc.) without ever exposing keys in diagnostics or logs.
+     - On each request, `ordered_slots()` hashes the user prompt + round-robin counter (`_rr_counter`) to rotate starting keys within the active tier so consecutive requests and different prompts alternate cleanly across keys.
+- **4-Stage Automatic Fallback System:**
+  1. **Same-Tier Alternate Key Failover:** On timeout (`LLM_FAST_TIMEOUT_S` / `LLM_STRONG_TIMEOUT_S`), `429`, or `5xx`, the failing slot enters a circuit-breaker cooldown (`_unhealthy_until`) and immediately tries the next alternating key in the same tier.
+  2. **Cross-Tier Escalation:** If fast-tier slots fail, traffic cascades to `strong` (`gemini-strong`).
+  3. **Cross-Provider Backup:** If Gemini quota/service fails, requests fall back transparently to `openrouter-backup` (`openrouter/free`), `groq-backup`, or `openai-backup`.
+  4. **Deterministic No-Hallucination Local Fallback:** If all remote keys are exhausted (`RuntimeError`), `AssistantRouter.handle_chat()` returns verified `Store SQL` facts or top BM25 `KB` entries (`slot_used="fallback"`, `model_used="deterministic-fallback"`).
+- **Verified:** Added `test_key_shelf_multi_key_alternation_and_prompt_routing` in `tests/test_phase3_assistant.py`.

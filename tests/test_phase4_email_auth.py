@@ -22,7 +22,7 @@ from backend.email_service import (
     normalize_email,
     verify_otp_hash,
 )
-from backend.key_shelf import KeyShelf
+from backend.key_shelf import KeyShelf, ModelSlot
 from backend.order_service import classify_search_query
 
 
@@ -549,6 +549,21 @@ def _test_settings(*, enabled: bool = True) -> SmtpSettings:
     )
 
 
+class _OfflineTestKeyShelf(KeyShelf):
+    """Deterministic in-memory KeyShelf stub so auth tests never call external LLMs or stall past 120s."""
+
+    def __init__(self) -> None:
+        self.cooldown_seconds = 60.0
+        self._unhealthy_until = {}
+        self._gemini_clients = {}
+        self._gemini_client = None
+        self._rr_counter = 0
+        self._slots = [ModelSlot("fast-offline", "gemini", "gemini-offline-sim", "fast", 1.0)]
+
+    async def _invoke_slot(self, slot: ModelSlot, system: str, user: str) -> tuple[str, int, int]:
+        return "Daily Brew cold brew & cups ready to order.", 100, 12
+
+
 def _make_client(
     *, enabled: bool = True
 ) -> tuple[TestClient, FakeEmailAuthStore, MockEmailProvider, InMemoryTTLCache]:
@@ -559,7 +574,7 @@ def _make_client(
     app = create_app(
         store=store,
         cache=cache,
-        key_shelf=KeyShelf(),
+        key_shelf=_OfflineTestKeyShelf(),
         email_provider=provider if enabled else None,
         email_settings=settings,
     )
