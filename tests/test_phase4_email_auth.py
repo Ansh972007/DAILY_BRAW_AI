@@ -15,6 +15,7 @@ from backend.db import PhoneConflictError, PostgresStore, get_database_url
 from backend.email_config import EmailConfigError, SmtpSettings, load_smtp_settings
 from backend.email_service import (
     MockEmailProvider,
+    _build_newsletter_showcase_message,
     _build_otp_message,
     generate_otp_code,
     hash_otp,
@@ -30,10 +31,15 @@ class FakeEmailAuthStore:
 
     def __init__(self) -> None:
         self.customers_by_email: dict[str, dict] = {}
+        self.addresses_by_cid: dict[int, list[dict]] = {}
         self.challenges: dict[int, dict] = {}
         self.sessions: dict[str, dict] = {}
+        self.notifications: list[dict] = []
+        self.subscriptions: dict[str, dict] = {}
         self._next_customer_id = 1
+        self._next_addr_id = 1
         self._next_challenge_id = 1
+        self._next_notif_id = 1
         self.orders = [
             {
                 "order_id": "DB10233",
@@ -127,7 +133,9 @@ class FakeEmailAuthStore:
             }
             self._next_customer_id += 1
             self.customers_by_email[email] = customer
-            return dict(customer), True
+            out = dict(customer)
+            out["is_subscribed"] = self.is_email_subscribed(email)
+            return out, True
 
         if full_name:
             existing["full_name"] = full_name
@@ -139,7 +147,9 @@ class FakeEmailAuthStore:
             existing["pincode"] = pincode
         existing["email_verified"] = True
         existing["email_verified_at"] = now_iso
-        return dict(existing), False
+        out = dict(existing)
+        out["is_subscribed"] = self.is_email_subscribed(email)
+        return out, False
 
     def create_auth_session(
         self,
@@ -177,7 +187,9 @@ class FakeEmailAuthStore:
             "phone_e164": customer["phone_e164"],
             "address": customer.get("address", ""),
             "pincode": customer.get("pincode", ""),
+            "addresses": self.get_customer_addresses(customer["id"]),
             "email_verified": customer["email_verified"],
+            "is_subscribed": self.is_email_subscribed(customer["email"]),
         }
 
     def revoke_auth_session(self, session_token_hash: str) -> None:
@@ -185,7 +197,67 @@ class FakeEmailAuthStore:
             self.sessions[session_token_hash]["revoked_at"] = datetime.now(timezone.utc)
 
     def get_customer_by_email(self, email: str) -> dict | None:
-        return dict(self.customers_by_email[email]) if email in self.customers_by_email else None
+        if email not in self.customers_by_email:
+            return None
+        cust = dict(self.customers_by_email[email])
+        cust["addresses"] = self.get_customer_addresses(cust["id"])
+        cust["is_subscribed"] = self.is_email_subscribed(email)
+        return cust
+
+    def get_customer_addresses(self, customer_id: int) -> list[dict]:
+        return [dict(a) for a in self.addresses_by_cid.get(customer_id, [])]
+
+    def add_customer_address(
+        self, customer_id: int, *, label: str, address: str, pincode: str, is_default: bool = True
+    ) -> dict:
+        bucket = self.addresses_by_cid.setdefault(customer_id, [])
+        make_def = bool(is_default or not bucket)
+        if make_def:
+            for item in bucket:
+                item["is_default"] = False
+        entry = {
+            "id": self._next_addr_id,
+            "label": label,
+            "address": address,
+            "pincode": pincode,
+            "is_default": make_def,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        self._next_addr_id += 1
+        bucket.insert(0, entry)
+        if make_def:
+            for c in self.customers_by_email.values():
+                if c["id"] == customer_id:
+                    c["address"] = address
+                    c["pincode"] = pincode
+        return dict(entry)
+
+    def set_default_customer_address(self, customer_id: int, address_id: int) -> list[dict]:
+        bucket = self.addresses_by_cid.get(customer_id, [])
+        target = next((a for a in bucket if a["id"] == address_id), None)
+        if target is None:
+            raise KeyError("Saved address was not found on your account.")
+        for item in bucket:
+            item["is_default"] = item["id"] == address_id
+        for c in self.customers_by_email.values():
+            if c["id"] == customer_id:
+                c["address"] = target["address"]
+                c["pincode"] = target["pincode"]
+        return self.get_customer_addresses(customer_id)
+
+    def delete_customer_address(self, customer_id: int, address_id: int) -> list[dict]:
+        bucket = self.addresses_by_cid.get(customer_id, [])
+        target = next((a for a in bucket if a["id"] == address_id), None)
+        if target is None:
+            raise KeyError("Saved address was not found on your account.")
+        bucket.remove(target)
+        if target["is_default"] and bucket:
+            bucket[0]["is_default"] = True
+        for c in self.customers_by_email.values():
+            if c["id"] == customer_id:
+                c["address"] = bucket[0]["address"] if bucket else ""
+                c["pincode"] = bucket[0]["pincode"] if bucket else ""
+        return self.get_customer_addresses(customer_id)
 
     def update_customer_profile(
         self,
@@ -209,7 +281,18 @@ class FakeEmailAuthStore:
         cust["phone_e164"] = phone_e164
         cust["address"] = address
         cust["pincode"] = pincode
-        return dict(cust)
+        if address and pincode:
+            bucket = self.addresses_by_cid.setdefault(customer_id, [])
+            def_item = next((a for a in bucket if a["is_default"]), None)
+            if def_item:
+                def_item["address"] = address
+                def_item["pincode"] = pincode
+            else:
+                self.add_customer_address(customer_id, label="Primary", address=address, pincode=pincode, is_default=True)
+        res = dict(cust)
+        res["addresses"] = self.get_customer_addresses(customer_id)
+        res["is_subscribed"] = self.is_email_subscribed(email)
+        return res
 
     def get_orders_for_customer(self, *, email: str, phone_e164: str | None = None) -> list[dict]:
         digits = "".join(ch for ch in (phone_e164 or "") if ch.isdigit())
@@ -230,6 +313,9 @@ class FakeEmailAuthStore:
         items: str,
         total: int,
         pincode: str = "560001",
+        customer_note: str = "",
+        payment_method: str = "Cash on Delivery",
+        delivery_address: str = "",
     ) -> dict:
         order = {
             "order_id": order_id,
@@ -243,10 +329,27 @@ class FakeEmailAuthStore:
             "pincode": pincode,
             "items": items,
             "total": total,
+            "customer_note": customer_note,
+            "payment_method": payment_method,
+            "delivery_address": delivery_address,
             "late_shipment_flag": False,
         }
         self.orders.insert(0, order)
         return order
+
+    def update_customer_order_note(
+        self, *, order_id: str, email: str, phone_e164: str | None = None, customer_note: str = ""
+    ) -> dict:
+        target = next((o for o in self.orders if o["order_id"] == order_id), None)
+        if target is None:
+            raise KeyError(f"Order {order_id} was not found on your account.")
+        if target["status"] != "packed":
+            raise ValueError(f"Order {order_id} is '{target['status']}' and notes can only be edited while 'packed'.")
+        elapsed = (datetime.now(timezone.utc) - datetime.fromisoformat(target["created_at"])).total_seconds()
+        if elapsed > 120:
+            raise ValueError(f"The 2-minute window to edit the order note for {order_id} has expired.")
+        target["customer_note"] = customer_note
+        return dict(target)
 
     def cancel_customer_order(self, *, order_id: str, email: str, phone_e164: str | None = None) -> dict:
         target = next((o for o in self.orders if o["order_id"] == order_id), None)
@@ -254,8 +357,111 @@ class FakeEmailAuthStore:
             raise KeyError(f"Order {order_id} was not found on your account.")
         if target["status"] != "packed":
             raise ValueError(f"Order {order_id} is '{target['status']}' and cannot be cancelled.")
+        elapsed = (datetime.now(timezone.utc) - datetime.fromisoformat(target["created_at"])).total_seconds()
+        if elapsed > 120:
+            raise ValueError(f"The 2-minute cancellation window for {order_id} has expired.")
         target["status"] = "cancelled"
+        target["status_updated_at"] = datetime.now(timezone.utc).isoformat()
         return dict(target)
+
+    def ship_customer_order(self, *, order_id: str, email: str, phone_e164: str | None = None) -> dict:
+        target = next((o for o in self.orders if o["order_id"] == order_id), None)
+        if target is None:
+            raise KeyError(f"Order {order_id} was not found on your account.")
+        if target["status"] != "packed":
+            raise ValueError(f"Order {order_id} must be 'packed' before dispatching as shipped.")
+        target["status"] = "shipped"
+        target["courier"] = target.get("courier") or "Delhivery Express"
+        target["awb"] = target.get("awb") or "DLV543210"
+        target["status_updated_at"] = datetime.now(timezone.utc).isoformat()
+        return dict(target)
+
+    def deliver_customer_order(self, *, order_id: str, email: str, phone_e164: str | None = None) -> dict:
+        target = next((o for o in self.orders if o["order_id"] == order_id), None)
+        if target is None:
+            raise KeyError(f"Order {order_id} was not found on your account.")
+        if target["status"] != "shipped":
+            raise ValueError(f"Order {order_id} must be 'shipped' before marking delivered.")
+        target["status"] = "delivered"
+        target["status_updated_at"] = datetime.now(timezone.utc).isoformat()
+        return dict(target)
+
+    def return_customer_order(
+        self,
+        *,
+        order_id: str,
+        email: str,
+        phone_e164: str | None = None,
+        reason: str = "Customer requested return",
+    ) -> dict:
+        target = next((o for o in self.orders if o["order_id"] == order_id), None)
+        if target is None:
+            raise KeyError(f"Order {order_id} was not found on your account.")
+        if target["status"] != "delivered":
+            raise ValueError(f"Order {order_id} must be 'delivered' before requesting a return.")
+        target["status"] = "returned"
+        target["return_reason"] = (reason or "Customer requested return").strip()[:240]
+        target["status_updated_at"] = datetime.now(timezone.utc).isoformat()
+        return dict(target)
+
+    def create_notification(
+        self,
+        customer_email: str,
+        *,
+        title: str,
+        message: str,
+        category: str = "order",
+        order_id: str = "",
+    ) -> dict:
+        row = {
+            "id": self._next_notif_id,
+            "customer_email": customer_email.strip().lower(),
+            "title": title,
+            "message": message,
+            "category": category,
+            "order_id": order_id,
+            "is_read": False,
+            "created_at": datetime.now(timezone.utc).isoformat(),
+        }
+        self._next_notif_id += 1
+        self.notifications.insert(0, row)
+        return dict(row)
+
+    def list_notifications(self, customer_email: str, limit: int = 40) -> dict:
+        norm = customer_email.strip().lower()
+        items = [dict(n) for n in self.notifications if n["customer_email"] == norm][:limit]
+        unread = sum(1 for n in self.notifications if n["customer_email"] == norm and not n["is_read"])
+        return {"notifications": items, "unread_count": unread}
+
+    def mark_notification_read(self, customer_email: str, notif_id: int) -> None:
+        norm = customer_email.strip().lower()
+        for n in self.notifications:
+            if n["customer_email"] == norm and n["id"] == notif_id:
+                n["is_read"] = True
+
+    def mark_all_notifications_read(self, customer_email: str) -> None:
+        norm = customer_email.strip().lower()
+        for n in self.notifications:
+            if n["customer_email"] == norm:
+                n["is_read"] = True
+
+    def is_email_subscribed(self, email: str) -> bool:
+        entry = self.subscriptions.get((email or "").strip().lower())
+        return bool(entry and entry.get("is_subscribed"))
+
+    def set_newsletter_subscription(self, customer_id: int, email: str, *, subscribed: bool) -> dict:
+        norm = email.strip().lower()
+        now_iso = datetime.now(timezone.utc).isoformat()
+        entry = self.subscriptions.setdefault(
+            norm,
+            {"email": norm, "customer_id": customer_id, "subscribed_at": None, "unsubscribed_at": None},
+        )
+        entry["is_subscribed"] = bool(subscribed)
+        if subscribed:
+            entry["subscribed_at"] = now_iso
+        else:
+            entry["unsubscribed_at"] = now_iso
+        return dict(entry)
 
     def search_orders(self, raw_query: str) -> dict:
         match_type, norm = classify_search_query(raw_query)
@@ -734,15 +940,50 @@ def test_split_login_signup_profile_orders_and_chat_history() -> None:
         assert r_me.json()["customer"]["pincode"] == "560038"
         assert r_me.json()["customer"]["address"] == "42 Indiranagar 100ft Rd, Bengaluru"
 
-        # 6. Create storefront order (uses saved pincode when omitted, preserves PICKUP) + fetch Order History.
+        # 5b. Multiple saved addresses book works (add Work address, switch default, delete).
+        r_add_work = client.post(
+            "/api/v1/auth/addresses",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "label": "Work",
+                "address": "WeWork Galaxy, Residency Rd, Bengaluru",
+                "pincode": "560025",
+                "is_default": True,
+            },
+        )
+        assert r_add_work.status_code == 200
+        work_id = r_add_work.json()["address"]["id"]
+        assert len(r_add_work.json()["customer"]["addresses"]) == 2
+        assert r_add_work.json()["customer"]["pincode"] == "560025"
+
+        r_del_work = client.delete(f"/api/v1/auth/addresses/{work_id}", headers={"X-CSRF-Token": csrf})
+        assert r_del_work.status_code == 200
+        assert len(r_del_work.json()["addresses"]) == 1
+
+        # 6. Create storefront order (payment method + note + saved pincode + PICKUP) + edit note within 2 min.
         r_ord = client.post(
             "/api/v1/auth/orders",
             headers={"X-CSRF-Token": csrf},
-            json={"items": "Daily Brew Classic Cold Brew x1", "total": 540},
+            json={
+                "items": "Daily Brew Classic Cold Brew x1",
+                "total": 540,
+                "payment_method": "UPI · kiran@okicici",
+                "customer_note": "Less ice please",
+            },
         )
         assert r_ord.status_code == 200
         assert r_ord.json()["order"]["pincode"] == "560038"
+        assert r_ord.json()["order"]["payment_method"] == "UPI · kiran@okicici"
+        assert r_ord.json()["order"]["customer_note"] == "Less ice please"
         new_oid = r_ord.json()["order"]["order_id"]
+
+        r_note_ok = client.post(
+            f"/api/v1/auth/orders/{new_oid}/note",
+            headers={"X-CSRF-Token": csrf},
+            json={"customer_note": "Extra strong decoction + ring once"},
+        )
+        assert r_note_ok.status_code == 200
+        assert r_note_ok.json()["order"]["customer_note"] == "Extra strong decoction + ring once"
 
         r_pickup = client.post(
             "/api/v1/auth/orders",
@@ -751,12 +992,34 @@ def test_split_login_signup_profile_orders_and_chat_history() -> None:
         )
         assert r_pickup.status_code == 200
         assert r_pickup.json()["order"]["pincode"] == "PICKUP"
+        pickup_oid = r_pickup.json()["order"]["order_id"]
 
         r_hist = client.get("/api/v1/auth/my-orders")
         assert r_hist.status_code == 200
+        assert r_hist.json()["modification_window_seconds"] == 120
+        assert r_hist.json()["prep_window_seconds"] == 600
         order_ids = [o["order_id"] for o in r_hist.json()["orders"]]
         assert new_oid in order_ids
         assert "DB10233" in order_ids  # linked via phone 9876500011
+
+        # 6b. After 2 minutes pass, BOTH editing note and cancelling are blocked cleanly (400).
+        pickup_order_obj = next(o for o in store.orders if o["order_id"] == pickup_oid)
+        pickup_order_obj["created_at"] = (datetime.now(timezone.utc) - timedelta(seconds=125)).isoformat()
+        assert (
+            client.post(
+                f"/api/v1/auth/orders/{pickup_oid}/note",
+                headers={"X-CSRF-Token": csrf},
+                json={"customer_note": "Too late edit"},
+            ).status_code
+            == 400
+        )
+        assert (
+            client.post(
+                f"/api/v1/auth/orders/{pickup_oid}/cancel",
+                headers={"X-CSRF-Token": csrf},
+            ).status_code
+            == 400
+        )
 
         # 7. Chat + Chat History RAG persistence endpoint works cleanly.
         r_chat = client.post(
@@ -842,6 +1105,69 @@ def test_live_postgres_email_otp_roundtrip() -> None:
         )
         assert updated["address"] == "12 MG Road, Bengaluru"
         assert updated["pincode"] == "560001"
+        assert len(updated["addresses"]) >= 1
+
+        second_addr = store.add_customer_address(
+            int(customer["id"]),
+            label="Studio",
+            address="88 Church Street, Bengaluru",
+            pincode="560002",
+            is_default=False,
+        )
+        assert second_addr["label"] == "Studio"
+        all_addrs = store.get_customer_addresses(int(customer["id"]))
+        assert len(all_addrs) == 2
+
+        pg_oid = "DB99901"
+        created_ord = store.create_customer_order(
+            order_id=pg_oid,
+            customer_email=test_email,
+            customer_phone="9876500099",
+            customer_name="Pytest User Updated",
+            items="Daily Brew Cold Brew x1",
+            total=540,
+            pincode="560001",
+            customer_note="Initial note",
+            payment_method="UPI · pytest@okicici",
+            delivery_address="12 MG Road, Bengaluru",
+        )
+        assert created_ord["payment_method"] == "UPI · pytest@okicici"
+        edited_ord = store.update_customer_order_note(
+            order_id=pg_oid,
+            email=test_email,
+            customer_note="Updated within 2 min",
+        )
+        assert edited_ord["customer_note"] == "Updated within 2 min"
+
+        shipped_ord = store.ship_customer_order(order_id=pg_oid, email=test_email)
+        assert shipped_ord["status"] == "shipped"
+        assert shipped_ord["awb"]
+
+        delivered_ord = store.deliver_customer_order(order_id=pg_oid, email=test_email)
+        assert delivered_ord["status"] == "delivered"
+
+        returned_ord = store.return_customer_order(
+            order_id=pg_oid, email=test_email, reason="Seal damage test"
+        )
+        assert returned_ord["status"] == "returned"
+        assert returned_ord["return_reason"] == "Seal damage test"
+
+        note_row = store.create_notification(
+            test_email,
+            title="Live PG Test Notice",
+            message="Order returned cleanly.",
+            category="return",
+            order_id=pg_oid,
+        )
+        assert note_row["order_id"] == pg_oid
+        note_list = store.list_notifications(test_email)
+        assert note_list["unread_count"] >= 1
+
+        sub_row = store.set_newsletter_subscription(int(customer["id"]), test_email, subscribed=True)
+        assert sub_row["is_subscribed"] is True
+        assert store.is_email_subscribed(test_email) is True
+        unsub_row = store.set_newsletter_subscription(int(customer["id"]), test_email, subscribed=False)
+        assert unsub_row["is_subscribed"] is False
 
         store.create_auth_session(
             session_token_hash="pytest-sess-hash",
@@ -858,9 +1184,149 @@ def test_live_postgres_email_otp_roundtrip() -> None:
 
         with store.pool.connection() as conn:
             with conn.cursor() as cur:
+                cur.execute("DELETE FROM user_notifications WHERE customer_email = %s", (test_email,))
+                cur.execute("DELETE FROM newsletter_subscriptions WHERE email = %s", (test_email,))
+                cur.execute("DELETE FROM orders WHERE order_id = %s", (pg_oid,))
+                cur.execute("DELETE FROM customer_addresses WHERE customer_id = %s", (int(customer["id"]),))
                 cur.execute("DELETE FROM auth_sessions WHERE session_token_hash = %s", ("pytest-sess-hash",))
                 cur.execute("DELETE FROM email_otp_challenges WHERE email = %s", (test_email,))
                 cur.execute("DELETE FROM customers WHERE email = %s", (test_email,))
             conn.commit()
     finally:
         store.close()
+
+
+def _authenticate_test_client(client: TestClient, provider: MockEmailProvider, email: str) -> str:
+    r_send = client.post(
+        "/api/v1/auth/email/send-otp",
+        json={"email": email, "mode": "signup", "full_name": "Kiran Brew"},
+    )
+    assert r_send.status_code == 200
+    code = provider.last_otp_by_email[email]
+    r_verify = client.post(
+        "/api/v1/auth/email/verify-otp",
+        json={"email": email, "code": code, "full_name": "Kiran Brew"},
+    )
+    assert r_verify.status_code == 200
+    return r_verify.json()["csrf_token"]
+
+
+def test_order_lifecycle_ship_deliver_return_and_notifications() -> None:
+    raw_client, _store, provider, _cache = _make_client()
+    with raw_client as client:
+        csrf = _authenticate_test_client(client, provider, "kiran@example.com")
+
+        # Place order
+        r_place = client.post(
+            "/api/v1/auth/orders",
+            headers={"X-CSRF-Token": csrf},
+            json={
+                "items": "Daily Brew Kofee Cup x1",
+                "total": 499,
+                "pincode": "560001",
+                "delivery_address": "100 Indiranagar, Bengaluru",
+                "payment_method": "UPI · kiran@okhdfc",
+            },
+        )
+        assert r_place.status_code == 200
+        order_id = r_place.json()["order"]["order_id"]
+
+        # Cannot deliver or return before shipped/delivered
+        r_early_deliver = client.post(f"/api/v1/auth/orders/{order_id}/deliver", headers={"X-CSRF-Token": csrf})
+        assert r_early_deliver.status_code == 400
+        r_early_return = client.post(
+            f"/api/v1/auth/orders/{order_id}/return",
+            headers={"X-CSRF-Token": csrf},
+            json={"reason": "Too early"},
+        )
+        assert r_early_return.status_code == 400
+
+        # Ship -> Deliver -> Return
+        r_ship = client.post(f"/api/v1/auth/orders/{order_id}/ship", headers={"X-CSRF-Token": csrf})
+        assert r_ship.status_code == 200
+        assert r_ship.json()["shipped"] is True
+        assert r_ship.json()["order"]["status"] == "shipped"
+        assert r_ship.json()["order"]["awb"].startswith("DLV")
+
+        r_deliver = client.post(f"/api/v1/auth/orders/{order_id}/deliver", headers={"X-CSRF-Token": csrf})
+        assert r_deliver.status_code == 200
+        assert r_deliver.json()["delivered"] is True
+        assert r_deliver.json()["order"]["status"] == "delivered"
+
+        r_return = client.post(
+            f"/api/v1/auth/orders/{order_id}/return",
+            headers={"X-CSRF-Token": csrf},
+            json={"reason": "Damaged package"},
+        )
+        assert r_return.status_code == 200
+        assert r_return.json()["returned"] is True
+        assert r_return.json()["order"]["status"] == "returned"
+        assert r_return.json()["order"]["return_reason"] == "Damaged package"
+
+        # Notifications recorded with timestamps for each step
+        r_notifs = client.get("/api/v1/auth/notifications")
+        assert r_notifs.status_code == 200
+        notif_data = r_notifs.json()
+        assert notif_data["unread_count"] == 4
+        categories = [n["category"] for n in notif_data["notifications"]]
+        assert "return" in categories and "delivery" in categories and "shipping" in categories and "order" in categories
+        assert all(n["created_at"] for n in notif_data["notifications"])
+
+        r_read_all = client.post("/api/v1/auth/notifications/read-all", headers={"X-CSRF-Token": csrf})
+        assert r_read_all.status_code == 200
+        r_notifs_after = client.get("/api/v1/auth/notifications")
+        assert r_notifs_after.json()["unread_count"] == 0
+
+
+def test_newsletter_subscription_email_match_guard_and_showcase_template() -> None:
+    # Template builder directly renders Daily Brew items, specialties, prices, and inline images
+    msg = _build_newsletter_showcase_message(
+        from_email="mailer@example.com",
+        from_name="Daily Brew",
+        to_email="kiran@example.com",
+        full_name="Kiran Brew",
+    )
+    html_part = msg.get_body(preferencelist=("html",))
+    assert html_part is not None
+    html_body = html_part.get_content()
+    assert "Daily Brew Kofee Smoke Cup" in html_body
+    assert "₹540" in html_body
+    assert "18-hour cold extraction" in html_body
+    assert "Content-ID:" in msg.as_string()
+
+    raw_client, _store, provider, _cache = _make_client()
+    with raw_client as client:
+        # Unauthenticated subscribe is rejected
+        r_unauth = client.post("/api/v1/auth/newsletter/subscribe", json={"email": "kiran@example.com"})
+        assert r_unauth.status_code == 401
+        assert len(provider.sent_newsletters) == 0
+
+        csrf = _authenticate_test_client(client, provider, "kiran@example.com")
+
+        # Mismatched email MUST fail with 403 and send zero emails
+        r_mismatch = client.post(
+            "/api/v1/auth/newsletter/subscribe",
+            headers={"X-CSRF-Token": csrf},
+            json={"email": "someone.else@example.com"},
+        )
+        assert r_mismatch.status_code == 403
+        assert len(provider.sent_newsletters) == 0
+
+        # Matching logged-in email sends catalog email and marks customer is_subscribed=True
+        r_sub = client.post(
+            "/api/v1/auth/newsletter/subscribe",
+            headers={"X-CSRF-Token": csrf},
+            json={"email": "kiran@example.com"},
+        )
+        assert r_sub.status_code == 200
+        assert r_sub.json()["subscribed"] is True
+        assert r_sub.json()["email"] == "kiran@example.com"
+        assert len(provider.sent_newsletters) == 1
+        assert provider.sent_newsletters[0]["to_email"] == "kiran@example.com"
+
+        # Unsubscribe clears flag and logs notification
+        r_unsub = client.post("/api/v1/auth/newsletter/unsubscribe", headers={"X-CSRF-Token": csrf})
+        assert r_unsub.status_code == 200
+        assert r_unsub.json()["subscribed"] is False
+        r_me = client.get("/api/v1/auth/me")
+        assert r_me.json()["customer"]["is_subscribed"] is False

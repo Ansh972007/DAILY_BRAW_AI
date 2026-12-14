@@ -5,23 +5,38 @@ import {
   Bot,
   Calendar,
   Check,
+  CheckCircle2,
   Coffee,
   Copy,
   Database,
   Flame,
   History,
   MessageSquarePlus,
+  Package,
   PanelLeftClose,
   PanelLeftOpen,
   Send,
+  ShoppingBag,
   Sparkles,
   Trash2,
-  User,
+  Truck,
+  X,
   Zap,
 } from 'lucide-react';
 import FluidShaderBackground from './FluidShaderBackground';
 import NotificationBanner from './NotificationBanner';
 import SubpageHeader from './SubpageHeader';
+import AddToCartControl from './AddToCartControl';
+import { getMemberInitials } from './UserAccountMenu';
+import {
+  extractCatalogMatchesFromChat,
+  parseOrderLineItems,
+} from '../utils/catalogResolver';
+
+function readCsrfCookieClient() {
+  const match = document.cookie.match(/(?:^|;\s*)db_csrf=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : '';
+}
 
 const CURATED_DECK = [
   {
@@ -51,11 +66,12 @@ const CURATED_DECK = [
 ];
 
 const QUICK_CHIPS = [
-  'What cup colors do you offer?',
-  'Cold brew prices',
-  'Shipping & cancellation rules',
-  'Track my recent order',
-  'Suggest a bold espresso roast',
+  { label: 'Order Cold Brew', query: 'Order Classic Cold Brew 6-pack' },
+  { label: 'Cup colors', query: 'What cup colors do you offer?' },
+  { label: 'Cold brew prices', query: 'Cold brew prices' },
+  { label: 'Cancel rules', query: 'Shipping & cancellation rules' },
+  { label: 'My orders', query: 'Track my recent order' },
+  { label: 'Espresso pick', query: 'Suggest a bold espresso roast' },
 ];
 
 const AMBIENT_EMBERS = [
@@ -65,6 +81,79 @@ const AMBIENT_EMBERS = [
   { left: '24%', top: '74%', size: 7, delay: 0.7, dur: 7.0, color: '#38BDF8' },
   { left: '52%', top: '14%', size: 4, delay: 1.6, dur: 6.2, color: '#E6B84D' },
 ];
+
+const LATTICE_NODES = [
+  { cx: 30, cy: 30, color: '#E6B84D', delay: 0 },
+  { cx: 60, cy: 20, color: '#38BDF8', delay: 0.15 },
+  { cx: 90, cy: 30, color: '#DF020B', delay: 0.3 },
+  { cx: 24, cy: 62, color: '#38BDF8', delay: 0.45 },
+  { cx: 60, cy: 60, color: '#E6B84D', delay: 0.2 },
+  { cx: 96, cy: 62, color: '#10B981', delay: 0.55 },
+  { cx: 34, cy: 92, color: '#DF020B', delay: 0.35 },
+  { cx: 60, cy: 100, color: '#E6B84D', delay: 0.5 },
+  { cx: 86, cy: 92, color: '#38BDF8', delay: 0.1 },
+];
+
+/**
+ * Unique animated geometric SVG telemetry & neural lattice emblem (zero cups).
+ */
+function AnimatedSignalCore({ compact = false }) {
+  const sizeClass = compact ? 'w-20 h-20' : 'w-36 h-36';
+  return (
+    <div className={`relative flex items-center justify-center ${sizeClass}`}>
+      <motion.div
+        animate={{ rotate: 360 }}
+        transition={{ duration: 18, repeat: Infinity, ease: 'linear' }}
+        className="absolute inset-0 rounded-full border border-dashed border-[#E6B84D]/40"
+      />
+      <motion.div
+        animate={{ rotate: -360 }}
+        transition={{ duration: 12, repeat: Infinity, ease: 'linear' }}
+        className="absolute inset-2.5 rounded-full border border-sky-400/35"
+      />
+      <motion.div
+        aria-hidden="true"
+        animate={{ scale: [0.92, 1.18, 0.92], opacity: [0.28, 0.55, 0.28] }}
+        transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute inset-4 rounded-full blur-xl"
+        style={{
+          background:
+            'radial-gradient(circle, rgba(230,184,77,0.45) 0%, rgba(56,189,248,0.28) 55%, transparent 80%)',
+        }}
+      />
+      <svg viewBox="0 0 120 120" className="relative z-10 w-full h-full p-3">
+        <motion.path
+          d="M30,30 L60,20 L90,30 L96,62 L86,92 L60,100 L34,92 L24,62 Z"
+          fill="rgba(12,15,24,0.65)"
+          stroke="rgba(230,184,77,0.35)"
+          strokeWidth="1.2"
+          animate={{ opacity: [0.55, 0.95, 0.55] }}
+          transition={{ duration: 2.8, repeat: Infinity }}
+        />
+        <line x1="30" y1="30" x2="60" y2="60" stroke="rgba(56,189,248,0.32)" strokeWidth="1" />
+        <line x1="90" y1="30" x2="60" y2="60" stroke="rgba(223,2,11,0.35)" strokeWidth="1" />
+        <line x1="24" y1="62" x2="96" y2="62" stroke="rgba(230,184,77,0.28)" strokeWidth="1" />
+        <line x1="60" y1="20" x2="60" y2="100" stroke="rgba(255,255,255,0.2)" strokeWidth="1" />
+        <line x1="34" y1="92" x2="60" y2="60" stroke="rgba(223,2,11,0.32)" strokeWidth="1" />
+        <line x1="86" y1="92" x2="60" y2="60" stroke="rgba(16,185,129,0.35)" strokeWidth="1" />
+        {LATTICE_NODES.map((node, i) => (
+          <motion.circle
+            key={i}
+            cx={node.cx}
+            cy={node.cy}
+            r={i === 4 ? 5.5 : 3.4}
+            fill={node.color}
+            animate={{
+              scale: [0.85, 1.35, 0.85],
+              opacity: [0.5, 1, 0.5],
+            }}
+            transition={{ duration: 1.9, repeat: Infinity, delay: node.delay }}
+          />
+        ))}
+      </svg>
+    </div>
+  );
+}
 
 function renderFormattedText(text) {
   const lines = String(text || '').split('\n');
@@ -120,9 +209,16 @@ function getSessionPrefix(currentUser) {
 
 export default function BrewBuddyPage({
   currentUser = null,
+  csrfToken = '',
+  notifRefreshKey = 0,
   initialPrompt = '',
+  cartItems = [],
   cartCount = 0,
   cartSubtotal = 0,
+  onAddToCart,
+  onUpdateQty,
+  onOrderSaved,
+  onOpenLogin,
   onPromptConsumed,
   onOpenProfile,
   onOpenOrders,
@@ -141,8 +237,14 @@ export default function BrewBuddyPage({
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [sending, setSending] = useState(false);
   const [copiedId, setCopiedId] = useState(null);
+  const [userOrders, setUserOrders] = useState([]);
+  const [orderingKey, setOrderingKey] = useState('');
+  const [placedOrderByMsg, setPlacedOrderByMsg] = useState({});
   const [toast, setToast] = useState(null);
   const scrollRef = useRef(null);
+  const inputRef = useRef(null);
+
+  const userInitials = currentUser ? getMemberInitials(currentUser) : 'U';
 
   const notify = (type, title, message) => {
     const id = `${Date.now()}-${Math.random()}`;
@@ -173,6 +275,91 @@ export default function BrewBuddyPage({
   useEffect(() => {
     refreshSessions();
   }, [sessionPrefix]);
+
+  useEffect(() => {
+    if (!currentUser) {
+      setUserOrders([]);
+      return;
+    }
+    let active = true;
+    fetch('/api/v1/auth/my-orders', { credentials: 'include' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (active && Array.isArray(data?.orders)) {
+          setUserOrders(data.orders);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.email, notifRefreshKey]);
+
+  const handlePlaceOrderFromChat = async (msgId, item, qty = 1) => {
+    const busyKey = `${msgId}-${item.id}`;
+    if (orderingKey) return;
+    if (!currentUser) {
+      notify('info', 'Log In to Order', 'Please sign in first so we can save your order & address.');
+      onOpenLogin && onOpenLogin();
+      return;
+    }
+
+    const defaultSaved =
+      Array.isArray(currentUser.addresses) && currentUser.addresses.length > 0
+        ? currentUser.addresses.find((a) => a.is_default) || currentUser.addresses[0]
+        : null;
+    const deliveryAddress = (defaultSaved?.address || currentUser.address || '').trim();
+    const deliveryPin = (defaultSaved?.pincode || currentUser.pincode || '560001').trim();
+
+    if (!deliveryAddress) {
+      notify('info', 'Add Delivery Address', 'Save a delivery address in User Info or checkout via Bag.');
+      onOpenProfile && onOpenProfile();
+      return;
+    }
+
+    setOrderingKey(busyKey);
+    const activeCsrf = csrfToken || readCsrfCookieClient();
+    const count = Math.max(1, Number(qty) || 1);
+    const subtotal = (Number(item.priceValue) || 499) * count;
+    const shipping = subtotal >= 499 ? 0 : 49;
+    const total = subtotal + shipping;
+
+    try {
+      const res = await fetch('/api/v1/auth/orders', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(activeCsrf ? { 'X-CSRF-Token': activeCsrf } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify({
+          items: `${item.title} x${count}`,
+          total,
+          pincode: deliveryPin,
+          delivery_address: deliveryAddress,
+          payment_method: 'Cash on Delivery',
+          customer_note: 'Ordered directly via Brew Buddy Chat',
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.order) {
+        notify('error', 'Order Failed', data?.detail || 'Could not place order from Brew Buddy.');
+        return;
+      }
+      setPlacedOrderByMsg((prev) => ({ ...prev, [msgId]: data.order }));
+      setUserOrders((prev) => [data.order, ...prev.filter((o) => o.order_id !== data.order.order_id)]);
+      onOrderSaved && onOrderSaved(data.order);
+      notify(
+        'success',
+        `Order ${data.order.order_id} Placed`,
+        `${item.title} ×${count} saved to PostgreSQL Order History.`
+      );
+    } catch {
+      notify('error', 'Connection Error', 'Unable to place order right now.');
+    } finally {
+      setOrderingKey('');
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -277,6 +464,7 @@ export default function BrewBuddyPage({
           id: `local-a-${Date.now()}`,
           role: 'assistant',
           content: data.answer,
+          promptText: question,
           model_used: data.model_used,
           preferred_tier: data.preferred_tier,
           sources_used: data.sources_used,
@@ -287,6 +475,13 @@ export default function BrewBuddyPage({
       notify('error', 'Backend Offline', 'Unable to reach Brew Buddy API on port 8000.');
     } finally {
       setSending(false);
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendQuestion();
     }
   };
 
@@ -354,6 +549,8 @@ export default function BrewBuddyPage({
         <SubpageHeader
           activePage="chat"
           user={currentUser}
+          csrfToken={csrfToken}
+          notifRefreshKey={notifRefreshKey}
           cartCount={cartCount}
           cartSubtotal={cartSubtotal}
           maxWidthClass="max-w-[1480px]"
@@ -410,7 +607,7 @@ export default function BrewBuddyPage({
                   whileHover={{ scale: 1.04 }}
                   whileTap={{ scale: 0.94 }}
                   onClick={handleNewChat}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-[#DF020B] to-[#b80209] hover:from-[#ff1f29] hover:to-[#DF020B] text-[11px] font-bold uppercase text-white shadow-[0_6px_18px_rgba(223,2,11,0.35)] transition-all"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-r from-[#E6B84D] to-[#D99B26] hover:from-[#f3ca68] hover:to-[#E6B84D] text-[11px] font-bold uppercase text-[#050507] shadow-[0_6px_18px_rgba(230,184,77,0.28)] transition-all"
                 >
                   <MessageSquarePlus className="w-3.5 h-3.5" />
                   <span>New</span>
@@ -419,12 +616,21 @@ export default function BrewBuddyPage({
 
               <div className="flex-1 space-y-2.5 overflow-y-auto pr-1 min-h-0">
                 {loadingSessions ? (
-                  <div className="space-y-2 py-2">
+                  <div className="space-y-2.5 py-2">
                     {[1, 2, 3].map((n) => (
                       <div
                         key={n}
-                        className="h-14 rounded-2xl bg-white/[0.04] animate-pulse border border-white/[0.05]"
-                      />
+                        className="relative overflow-hidden h-14 rounded-2xl bg-white/[0.04] border border-white/[0.06] p-3 space-y-2"
+                      >
+                        <motion.span
+                          aria-hidden="true"
+                          animate={{ x: ['-100%', '200%'] }}
+                          transition={{ duration: 1.5, repeat: Infinity, delay: n * 0.15 }}
+                          className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/[0.07] to-transparent"
+                        />
+                        <div className="h-2 w-20 rounded-full bg-white/10" />
+                        <div className="h-2.5 w-40 rounded-full bg-white/[0.08]" />
+                      </div>
                     ))}
                   </div>
                 ) : sessions.length === 0 ? (
@@ -444,7 +650,7 @@ export default function BrewBuddyPage({
                         onClick={() => setActiveSessionId(s.session_id)}
                         className={`group rounded-2xl border p-3 cursor-pointer transition-all flex items-start justify-between gap-2 ${
                           isActive
-                            ? 'bg-gradient-to-r from-[#E6B84D]/15 to-[#DF020B]/10 border-[#E6B84D]/55 shadow-[0_8px_24px_rgba(230,184,77,0.14)]'
+                            ? 'bg-gradient-to-r from-[#E6B84D]/14 to-[#E6B84D]/[0.04] border-[#E6B84D]/55 shadow-[0_8px_24px_rgba(230,184,77,0.14)]'
                             : 'bg-white/[0.02] border-white/[0.08] hover:border-white/25 hover:bg-white/[0.04]'
                         }`}
                       >
@@ -484,7 +690,7 @@ export default function BrewBuddyPage({
         </AnimatePresence>
 
         {/* Main Animated Conversation Stage */}
-        <section className="relative flex-1 flex flex-col justify-between rounded-3xl bg-[#0A0B11]/82 backdrop-blur-2xl border border-white/[0.13] overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.86),inset_0_1px_0_rgba(255,255,255,0.08)] min-h-[76svh]">
+        <section className="relative flex-1 flex flex-col justify-between rounded-3xl bg-[#0A0B11]/84 backdrop-blur-2xl border border-white/[0.13] overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.86),inset_0_1px_0_rgba(255,255,255,0.08)] min-h-[76svh]">
           {/* Animated Top Specular Beam */}
           <motion.div
             aria-hidden="true"
@@ -496,7 +702,7 @@ export default function BrewBuddyPage({
           {/* Top Bar inside Chat Panel */}
           <div className="px-5 sm:px-8 py-3.5 border-b border-white/[0.08] flex flex-wrap items-center justify-between gap-3 bg-black/35">
             <div className="flex items-center gap-3">
-              <div className="relative w-9 h-9 rounded-2xl bg-gradient-to-br from-[#DF020B] to-[#E6B84D] p-[1px] shrink-0">
+              <div className="relative w-9 h-9 rounded-2xl bg-gradient-to-br from-[#38BDF8] to-[#E6B84D] p-[1px] shrink-0">
                 <div className="w-full h-full rounded-[15px] bg-[#0B0C12] flex items-center justify-center">
                   <Bot className="w-4 h-4 text-[#E6B84D]" />
                 </div>
@@ -537,46 +743,71 @@ export default function BrewBuddyPage({
           </div>
 
           {/* Scrollable Message Viewport */}
-          <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 sm:px-10 py-6 space-y-5 max-h-[62svh]">
+          <div ref={scrollRef} className="flex-1 overflow-y-auto px-4 sm:px-10 py-6 space-y-5 max-h-[60svh]">
             {loadingHistory ? (
-              <div className="py-16 flex flex-col items-center justify-center gap-3 text-xs text-[#D9D9D9]/65">
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 2, repeat: Infinity, ease: 'linear' }}
-                  className="w-8 h-8 rounded-full border-2 border-[#E6B84D]/25 border-t-[#E6B84D]"
-                />
-                <span>Restoring chat memory from PostgreSQL...</span>
-              </div>
-            ) : messages.length === 0 ? (
-              <div className="max-w-3xl mx-auto my-2 sm:my-6 space-y-8">
-                {/* Floating Orbital Emblem */}
-                <div className="flex flex-col items-center text-center space-y-4">
-                  <div className="relative flex items-center justify-center w-36 h-36">
+              <motion.div
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="max-w-3xl mx-auto py-8 space-y-6"
+              >
+                {/* Unique Animated Lattice Studio Loader (No Cups) */}
+                <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#131622]/90 to-[#0B0D14]/95 border border-white/[0.12] p-6 sm:p-8 flex flex-col items-center text-center gap-4 shadow-[0_24px_60px_rgba(0,0,0,0.65)]">
+                  <motion.div
+                    aria-hidden="true"
+                    animate={{ x: ['-100%', '220%'] }}
+                    transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                    className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-transparent via-white/[0.05] to-transparent"
+                  />
+                  <AnimatedSignalCore compact />
+                  <div className="space-y-1.5 relative z-10">
+                    <div className="font-condensed uppercase text-2xl tracking-wide text-white">
+                      SYNCHRONIZING BREW MEMORY
+                    </div>
+                    <p className="text-xs font-mono text-[#E6B84D]/85">
+                      Indexing chat history, vessel specs &amp; live SQL telemetry...
+                    </p>
+                  </div>
+                  <div className="w-56 h-1.5 rounded-full bg-white/[0.08] overflow-hidden relative z-10">
                     <motion.div
-                      animate={{ rotate: 360 }}
-                      transition={{ duration: 22, repeat: Infinity, ease: 'linear' }}
-                      className="absolute inset-1 rounded-full border border-dashed border-[#E6B84D]/35"
-                    />
-                    <motion.div
-                      animate={{ rotate: -360 }}
-                      transition={{ duration: 15, repeat: Infinity, ease: 'linear' }}
-                      className="absolute inset-4 rounded-full border border-[#DF020B]/40"
-                    />
-                    <motion.div
-                      aria-hidden="true"
-                      animate={{ scale: [1, 1.18, 1], opacity: [0.35, 0.65, 0.35] }}
-                      transition={{ duration: 3.4, repeat: Infinity, ease: 'easeInOut' }}
-                      className="absolute inset-6 rounded-full blur-2xl"
-                      style={{ background: 'radial-gradient(circle, #E6B84D 0%, #DF020B 65%, transparent 80%)' }}
-                    />
-                    <motion.img
-                      src="/assets/collection/cup-kofee.png"
-                      alt="Daily Brew Signature Cup"
-                      animate={{ y: [-5, 5, -5], rotate: [-1.5, 1.5, -1.5] }}
-                      transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
-                      className="relative z-10 h-24 w-auto object-contain drop-shadow-[0_20px_32px_rgba(0,0,0,0.95)]"
+                      animate={{ x: ['-100%', '100%'] }}
+                      transition={{ duration: 1.25, repeat: Infinity, ease: 'easeInOut' }}
+                      className="h-full w-1/2 rounded-full bg-gradient-to-r from-[#DF020B] via-[#E6B84D] to-sky-400"
                     />
                   </div>
+                </div>
+
+                {/* Shimmering Skeleton Bubbles */}
+                <div className="space-y-4">
+                  <div className="flex justify-end">
+                    <div className="relative overflow-hidden w-64 sm:w-80 h-16 rounded-3xl rounded-br-md bg-[#1D1710]/85 border border-[#E6B84D]/25 p-4 space-y-2">
+                      <motion.span
+                        animate={{ x: ['-100%', '220%'] }}
+                        transition={{ duration: 1.4, repeat: Infinity }}
+                        className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-[#E6B84D]/12 to-transparent"
+                      />
+                      <div className="h-2.5 w-20 rounded-full bg-[#E6B84D]/20" />
+                      <div className="h-3 w-48 rounded-full bg-white/10" />
+                    </div>
+                  </div>
+                  <div className="flex justify-start">
+                    <div className="relative overflow-hidden w-full max-w-xl h-24 rounded-3xl rounded-bl-md bg-[#121622]/85 border border-white/[0.1] p-4 space-y-2.5">
+                      <motion.span
+                        animate={{ x: ['-100%', '220%'] }}
+                        transition={{ duration: 1.4, repeat: Infinity, delay: 0.25 }}
+                        className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-sky-400/12 to-transparent"
+                      />
+                      <div className="h-2.5 w-28 rounded-full bg-sky-400/20" />
+                      <div className="h-3 w-11/12 rounded-full bg-white/10" />
+                      <div className="h-3 w-3/4 rounded-full bg-white/[0.07]" />
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            ) : messages.length === 0 ? (
+              <div className="max-w-3xl mx-auto my-2 sm:my-6 space-y-8">
+                {/* Unique Animated Geometric Neural Hero Emblem (No Cups) */}
+                <div className="flex flex-col items-center text-center space-y-4">
+                  <AnimatedSignalCore />
 
                   <motion.h1
                     initial={{ opacity: 0, y: 12 }}
@@ -642,7 +873,31 @@ export default function BrewBuddyPage({
             ) : (
               <div className="max-w-4xl mx-auto space-y-5">
                 <AnimatePresence initial={false}>
-                  {messages.map((m) => (
+                  {messages.map((m, msgIdx) => {
+                    const prevUserText =
+                      m.promptText ||
+                      (msgIdx > 0 && messages[msgIdx - 1]?.role === 'user'
+                        ? messages[msgIdx - 1].content
+                        : '');
+                    const chatMatches =
+                      m.role === 'assistant'
+                        ? extractCatalogMatchesFromChat(prevUserText, m.content)
+                        : { isOrderIntent: false, requestedQty: 1, products: [], orderIds: [] };
+                    const chatPlacedOrder = m.role === 'assistant' ? placedOrderByMsg[m.id] : null;
+                    const mentionedOrders =
+                      m.role === 'assistant' && chatMatches.orderIds.length > 0
+                        ? userOrders.filter((o) =>
+                            chatMatches.orderIds.includes(String(o.order_id || '').toUpperCase())
+                          )
+                        : [];
+                    const cardOrders = [
+                      ...(chatPlacedOrder ? [chatPlacedOrder] : []),
+                      ...mentionedOrders.filter(
+                        (o) => !chatPlacedOrder || o.order_id !== chatPlacedOrder.order_id
+                      ),
+                    ];
+
+                    return (
                     <motion.div
                       key={m.id}
                       initial={{ opacity: 0, y: 14, scale: 0.97 }}
@@ -651,19 +906,28 @@ export default function BrewBuddyPage({
                       className={`flex flex-col ${m.role === 'user' ? 'items-end' : 'items-start'}`}
                     >
                       {m.role === 'user' ? (
-                        <div className="max-w-xl rounded-3xl rounded-br-md bg-gradient-to-br from-[#DF020B] via-[#c4030c] to-[#8f0208] px-5 py-3.5 text-sm text-white shadow-[0_14px_36px_rgba(223,2,11,0.32),inset_0_1px_0_rgba(255,255,255,0.2)]">
-                          <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-widest text-white/80 mb-1">
-                            <User className="w-3 h-3" />
-                            <span>{currentUser?.full_name || 'You'}</span>
+                        <div className="max-w-xl rounded-3xl rounded-br-md bg-gradient-to-br from-[#231A11]/96 via-[#17120D]/97 to-[#100D0A]/98 border border-[#E6B84D]/45 border-r-2 border-r-[#E6B84D] px-5 py-3.5 text-sm text-[#FBF7EF] shadow-[0_14px_38px_rgba(0,0,0,0.58),inset_0_1px_0_rgba(230,184,77,0.28)]">
+                          <div className="flex items-center justify-between gap-4 text-[10px] uppercase tracking-widest text-[#F0D284] mb-1.5">
+                            <span className="inline-flex items-center gap-1.5 font-semibold">
+                              <span className="w-4 h-4 rounded-full bg-gradient-to-br from-[#E6B84D] to-[#DF020B] text-[#050507] text-[8px] font-extrabold flex items-center justify-center">
+                                {userInitials}
+                              </span>
+                              <span>{currentUser?.full_name || 'You'}</span>
+                            </span>
+                            {m.created_at && (
+                              <span className="font-mono text-[#E6B84D]/65 text-[9px]">
+                                {String(m.created_at).slice(11, 16)}
+                              </span>
+                            )}
                           </div>
-                          <p className="leading-relaxed">{m.content}</p>
+                          <p className="leading-relaxed text-[#FAF5EB] whitespace-pre-wrap">{m.content}</p>
                         </div>
                       ) : (
-                        <div className="group relative w-full max-w-2xl rounded-3xl rounded-bl-md bg-gradient-to-br from-[#141724]/96 to-[#0E1018]/96 border border-white/[0.12] border-l-2 border-l-[#E6B84D] px-5 py-4 text-sm text-[#F4F4F5] shadow-[0_18px_45px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.08)] space-y-2.5">
+                        <div className="group relative w-full max-w-2xl rounded-3xl rounded-bl-md bg-gradient-to-br from-[#121623]/96 via-[#0E111A]/96 to-[#090B11]/98 border border-white/[0.12] border-l-2 border-l-sky-400/80 px-5 py-4 text-sm text-[#F4F4F5] shadow-[0_18px_45px_rgba(0,0,0,0.52),inset_0_1px_0_rgba(255,255,255,0.08)] space-y-2.5">
                           <div className="flex items-center justify-between gap-2 text-[10px] uppercase tracking-widest text-[#D9D9D9]/65">
-                            <span className="inline-flex items-center gap-2 font-semibold text-[#E6B84D]">
-                              <span className="w-5 h-5 rounded-full bg-[#E6B84D]/15 border border-[#E6B84D]/40 flex items-center justify-center">
-                                <Bot className="w-3 h-3" />
+                            <span className="inline-flex items-center gap-2 font-semibold text-sky-300">
+                              <span className="w-5 h-5 rounded-full bg-sky-500/15 border border-sky-400/40 flex items-center justify-center">
+                                <Bot className="w-3 h-3 text-sky-300" />
                               </span>
                               <span>Brew Buddy AI</span>
                             </span>
@@ -679,7 +943,7 @@ export default function BrewBuddyPage({
                                   // ignore clipboard permissions
                                 }
                               }}
-                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/[0.04] hover:bg-white/[0.1] hover:text-[#E6B84D] transition-colors"
+                              className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/[0.05] hover:bg-white/[0.12] hover:text-[#E6B84D] transition-colors"
                             >
                               {copiedId === m.id ? (
                                 <>
@@ -696,6 +960,166 @@ export default function BrewBuddyPage({
                           </div>
 
                           <div className="leading-relaxed">{renderFormattedText(m.content)}</div>
+
+                          {/* Matched Products / Chat Ordering Cards with Item Images & Details */}
+                          {chatMatches.products.length > 0 && (
+                            <div className="pt-2 space-y-2.5">
+                              <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.16em] text-[#E6B84D]">
+                                <span className="inline-flex items-center gap-1.5">
+                                  <ShoppingBag className="w-3 h-3" />
+                                  {chatMatches.isOrderIntent
+                                    ? `Ready to Order (${chatMatches.requestedQty}x qty)`
+                                    : 'Featured Daily Brew Items'}
+                                </span>
+                                <span className="text-white/45">Click Order Now or Add to Bag</span>
+                              </div>
+                              <div className="grid grid-cols-1 gap-2.5">
+                                {chatMatches.products.map((item) => {
+                                  const cartPayload = {
+                                    id: item.id,
+                                    variantKey: `${item.id}::${item.title}`,
+                                    title: item.title,
+                                    subtitle: item.subtitle,
+                                    priceValue: item.priceValue,
+                                    image: item.image,
+                                  };
+                                  const busyOrder = orderingKey === `${m.id}-${item.id}`;
+                                  return (
+                                    <div
+                                      key={item.id}
+                                      className="rounded-2xl bg-black/55 border border-white/[0.12] hover:border-[#E6B84D]/55 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 transition-colors"
+                                    >
+                                      <div className="flex items-start gap-3.5 min-w-0">
+                                        <div className="w-16 h-16 rounded-2xl bg-[#0B0D14] border border-white/15 p-1.5 flex items-center justify-center shrink-0">
+                                          <img
+                                            src={item.image}
+                                            alt={item.title}
+                                            className="h-full w-auto object-contain"
+                                          />
+                                        </div>
+                                        <div className="min-w-0 space-y-1">
+                                          <div className="flex flex-wrap items-center gap-1.5">
+                                            <span className="px-2 py-0.5 rounded-full bg-[#E6B84D]/15 border border-[#E6B84D]/35 text-[9px] font-mono uppercase text-[#E6B84D]">
+                                              {item.category}
+                                            </span>
+                                            <span className="font-condensed text-lg text-[#E6B84D] leading-none">
+                                              {item.priceLabel}
+                                            </span>
+                                          </div>
+                                          <div className="text-xs font-bold text-white leading-snug">
+                                            {item.title}
+                                          </div>
+                                          <p className="text-[11px] text-[#D9D9D9]/75 leading-relaxed line-clamp-2">
+                                            {item.details || item.subtitle}
+                                          </p>
+                                        </div>
+                                      </div>
+
+                                      <div className="flex items-center gap-2 shrink-0">
+                                        {onAddToCart && (
+                                          <AddToCartControl
+                                            item={cartPayload}
+                                            cartItems={cartItems}
+                                            onAddToCart={onAddToCart}
+                                            onUpdateQty={onUpdateQty}
+                                            label="ADD TO BAG"
+                                            variant="dark"
+                                          />
+                                        )}
+                                        <button
+                                          type="button"
+                                          disabled={Boolean(orderingKey)}
+                                          onClick={() =>
+                                            handlePlaceOrderFromChat(m.id, item, chatMatches.requestedQty)
+                                          }
+                                          className="px-3.5 py-2 rounded-full bg-[#E6B84D] hover:bg-[#f2c864] text-[#050507] text-[10px] font-bold uppercase tracking-wider disabled:opacity-50 transition-colors"
+                                        >
+                                          {busyOrder
+                                            ? 'Placing...'
+                                            : `Order ${chatMatches.requestedQty > 1 ? `${chatMatches.requestedQty}×` : 'Now'}`}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Placed or Mentioned Order Cards with Ordered Item Images & Details */}
+                          {cardOrders.length > 0 && (
+                            <div className="pt-2 space-y-2.5">
+                              {cardOrders.map((ord) => {
+                                const ordLines = parseOrderLineItems(ord);
+                                return (
+                                  <div
+                                    key={ord.order_id}
+                                    className="rounded-2xl bg-gradient-to-br from-emerald-500/[0.12] via-[#101420] to-black/80 border border-emerald-400/40 p-3.5 space-y-2.5"
+                                  >
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <div className="flex items-center gap-2">
+                                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                                        <span className="font-mono text-xs font-bold text-white">
+                                          Order {ord.order_id}
+                                        </span>
+                                        <span className="px-2 py-0.5 rounded-full bg-[#E6B84D]/20 border border-[#E6B84D]/40 text-[9px] font-mono uppercase text-[#E6B84D]">
+                                          {ord.status}
+                                        </span>
+                                      </div>
+                                      <span className="font-condensed text-xl text-[#E6B84D]">
+                                        ₹{Number(ord.total).toLocaleString('en-IN')}
+                                      </span>
+                                    </div>
+
+                                    <div className="flex flex-wrap gap-2">
+                                      {ordLines.map((line) => (
+                                        <div
+                                          key={line.key}
+                                          className="flex items-center gap-2.5 rounded-xl bg-black/55 border border-white/12 px-2.5 py-2 pr-3"
+                                        >
+                                          <div className="relative w-12 h-12 rounded-xl bg-black/80 border border-white/10 p-1 flex items-center justify-center shrink-0">
+                                            <img
+                                              src={line.itemPayload.image}
+                                              alt={line.itemPayload.title}
+                                              className="h-full w-auto object-contain"
+                                            />
+                                            <span className="absolute -top-1.5 -right-1.5 px-1.5 py-0.5 rounded-full bg-[#E6B84D] text-[#050507] text-[9px] font-mono font-bold leading-none">
+                                              ×{line.qty}
+                                            </span>
+                                          </div>
+                                          <div className="min-w-0">
+                                            <div className="text-[11px] font-bold text-white truncate max-w-[190px]">
+                                              {line.itemPayload.title}
+                                            </div>
+                                            <div className="text-[10px] text-[#D9D9D9]/70 truncate max-w-[190px]">
+                                              {line.itemPayload.subtitle || `₹${line.itemPayload.priceValue}`}
+                                            </div>
+                                          </div>
+                                        </div>
+                                      ))}
+                                    </div>
+
+                                    <div className="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono text-white/65 pt-1 border-t border-white/10">
+                                      <span className="inline-flex items-center gap-1.5">
+                                        <Truck className="w-3 h-3 text-[#E6B84D]" />
+                                        {ord.courier || 'Preparing Dispatch'}
+                                        {ord.awb ? ` · AWB ${ord.awb}` : ''}
+                                      </span>
+                                      {onOpenOrders && (
+                                        <button
+                                          type="button"
+                                          onClick={onOpenOrders}
+                                          className="text-[#E6B84D] hover:underline font-semibold"
+                                        >
+                                          View in Order History →
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
 
                           {(m.sources_used || m.model_used) && (
                             <div className="pt-2.5 border-t border-white/[0.07] flex flex-wrap items-center gap-1.5 text-[10px] font-mono text-[#D9D9D9]/65">
@@ -725,105 +1149,140 @@ export default function BrewBuddyPage({
                         </div>
                       )}
                     </motion.div>
-                  ))}
+                  );
+                  })}
                 </AnimatePresence>
               </div>
             )}
 
+            {/* Animated Assistant Thinking Card */}
             <AnimatePresence>
               {sending && (
                 <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0, y: 12, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -6 }}
                   className="max-w-4xl mx-auto"
                 >
-                  <div className="relative overflow-hidden inline-flex items-center gap-3 px-4 py-2.5 rounded-full bg-[#141724] border border-[#E6B84D]/45 text-xs text-[#E6B84D] shadow-[0_10px_30px_rgba(230,184,77,0.14)]">
+                  <div className="relative overflow-hidden w-full max-w-xl rounded-3xl rounded-bl-md bg-gradient-to-br from-[#131826]/95 to-[#0B0D14]/96 border border-sky-400/35 border-l-2 border-l-[#E6B84D] p-4 sm:p-5 space-y-3 shadow-[0_18px_45px_rgba(0,0,0,0.58)]">
                     <motion.span
                       aria-hidden="true"
                       animate={{ x: ['-100%', '220%'] }}
-                      transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-                      className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-[#E6B84D]/15 to-transparent"
+                      transition={{ duration: 1.45, repeat: Infinity, ease: 'easeInOut' }}
+                      className="pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-[#E6B84D]/12 to-transparent"
                     />
-                    <span className="flex items-end gap-1 h-3.5 relative z-10">
-                      {[0, 0.14, 0.28, 0.42].map((delay, idx) => (
-                        <motion.span
-                          key={idx}
-                          animate={{ height: ['30%', '100%', '30%'] }}
-                          transition={{ duration: 0.72, repeat: Infinity, delay }}
-                          className="w-1 rounded-full bg-gradient-to-t from-[#DF020B] to-[#E6B84D]"
-                        />
-                      ))}
-                    </span>
-                    <span className="relative z-10 font-medium">
-                      Brewing answer from Live Catalog &amp; History...
-                    </span>
+                    <div className="relative z-10 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2.5">
+                        <span className="relative w-6 h-6 rounded-full bg-[#E6B84D]/15 border border-[#E6B84D]/45 flex items-center justify-center">
+                          <motion.span
+                            animate={{ scale: [1, 1.65, 1], opacity: [0.6, 0, 0.6] }}
+                            transition={{ duration: 1.3, repeat: Infinity }}
+                            className="absolute inset-0 rounded-full bg-[#E6B84D]"
+                          />
+                          <Bot className="w-3.5 h-3.5 text-[#E6B84D]" />
+                        </span>
+                        <span className="text-xs font-semibold text-[#E6B84D]">
+                          Analyzing Catalog, Orders &amp; Thread Memory...
+                        </span>
+                      </div>
+                      <span className="flex items-end gap-1 h-4">
+                        {[0, 0.12, 0.24, 0.36, 0.48].map((delay, idx) => (
+                          <motion.span
+                            key={idx}
+                            animate={{ height: ['28%', '100%', '28%'] }}
+                            transition={{ duration: 0.7, repeat: Infinity, delay }}
+                            className="w-1 rounded-full bg-gradient-to-t from-[#DF020B] via-[#E6B84D] to-sky-400"
+                          />
+                        ))}
+                      </span>
+                    </div>
+                    <div className="relative z-10 space-y-2 pt-1">
+                      <div className="h-2.5 w-11/12 rounded-full bg-white/[0.08] animate-pulse" />
+                      <div className="h-2.5 w-3/4 rounded-full bg-white/[0.05] animate-pulse" />
+                    </div>
                   </div>
                 </motion.div>
               )}
             </AnimatePresence>
           </div>
 
-          {/* Quick Suggestion Chips + Glowing Glass Composer */}
-          <div className="px-4 sm:px-6 pb-4 sm:pb-6 pt-3 border-t border-white/[0.08] bg-black/45 space-y-3">
-            <div className="max-w-4xl mx-auto flex items-center gap-2 overflow-x-auto pb-1">
+          {/* Old-Style Clean Single-Row Chat Bar with Refined Professional Colors */}
+          <div className="px-4 sm:px-6 pb-4 sm:pb-6 pt-3 border-t border-white/[0.08] bg-black/50 space-y-2.5">
+            <div className="max-w-4xl mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
               <span className="inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-widest text-[#E6B84D]/75 shrink-0 pr-1">
-                <Sparkles className="w-3 h-3" /> Try:
+                <Sparkles className="w-3 h-3" /> Quick:
               </span>
               {QUICK_CHIPS.map((chip) => (
                 <motion.button
-                  key={chip}
+                  key={chip.label}
                   type="button"
-                  whileHover={{ y: -1, scale: 1.02 }}
+                  whileHover={{ y: -1 }}
                   whileTap={{ scale: 0.96 }}
                   disabled={sending}
-                  onClick={() => sendQuestion(chip)}
-                  className="shrink-0 px-3 py-1 rounded-full bg-white/[0.04] hover:bg-[#E6B84D]/15 border border-white/10 hover:border-[#E6B84D]/45 text-[11px] text-[#D9D9D9] hover:text-[#E6B84D] transition-colors disabled:opacity-45"
+                  onClick={() => sendQuestion(chip.query)}
+                  className="shrink-0 px-3 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.1] border border-white/[0.1] hover:border-[#E6B84D]/45 text-[11px] font-medium text-[#D4D4D8] hover:text-white transition-colors disabled:opacity-45"
                 >
-                  {chip}
+                  {chip.label}
                 </motion.button>
               ))}
             </div>
 
-            <div className="max-w-4xl mx-auto relative">
-              <motion.div
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                sendQuestion();
+              }}
+              className={`max-w-4xl mx-auto flex items-center gap-2 rounded-full bg-[#0B0D14]/95 border p-1.5 shadow-[0_14px_38px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.06)] transition-all duration-200 ${
+                inputFocused
+                  ? 'border-[#E6B84D]/70 ring-2 ring-[#E6B84D]/15 bg-[#0E111B]'
+                  : 'border-white/[0.14] hover:border-white/25'
+              }`}
+            >
+              <span
                 aria-hidden="true"
-                animate={{
-                  opacity: inputFocused ? 0.9 : 0.25,
-                  scale: inputFocused ? 1 : 0.995,
-                }}
-                transition={{ duration: 0.25 }}
-                className="pointer-events-none -inset-[1px] absolute rounded-full bg-gradient-to-r from-[#DF020B]/70 via-[#E6B84D]/70 to-[#DF020B]/70 blur-[3px]"
-              />
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  sendQuestion();
-                }}
-                className="relative flex items-center gap-2 rounded-full bg-[#07080D] border border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.75)]"
+                className="hidden sm:flex w-8 h-8 rounded-full bg-white/[0.04] border border-white/10 items-center justify-center shrink-0 ml-0.5"
               >
-                <input
-                  type="text"
-                  value={input}
-                  onFocus={() => setInputFocused(true)}
-                  onBlur={() => setInputFocused(false)}
-                  onChange={(e) => setInput(e.target.value)}
-                  placeholder="Ask about our coffee cups, vessel colors, beans, today's date, or your orders..."
-                  className="flex-1 bg-transparent px-4 py-2.5 text-sm text-white placeholder:text-white/35 focus:outline-none"
-                />
-                <motion.button
-                  type="submit"
-                  whileHover={{ scale: 1.03 }}
-                  whileTap={{ scale: 0.94 }}
-                  disabled={sending || !input.trim()}
-                  aria-label="Send message to Brew Buddy"
-                  className="group px-5 py-2.5 rounded-full bg-gradient-to-r from-[#DF020B] to-[#b80209] hover:from-[#ff1f29] hover:to-[#DF020B] disabled:opacity-45 text-xs font-bold uppercase tracking-wider text-white inline-flex items-center gap-2 transition-all shrink-0 shadow-[0_6px_20px_rgba(223,2,11,0.35)]"
+                <Bot className={`w-4 h-4 transition-colors ${inputFocused ? 'text-[#E6B84D]' : 'text-white/60'}`} />
+              </span>
+
+              <input
+                ref={inputRef}
+                type="text"
+                value={input}
+                onFocus={() => setInputFocused(true)}
+                onBlur={() => setInputFocused(false)}
+                onKeyDown={handleKeyDown}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Ask about our coffee cups, vessel colors, beans, today's date, or your orders..."
+                className="flex-1 bg-transparent px-3 sm:px-2 py-2.5 text-sm text-[#FAF7F0] placeholder:text-white/38 focus:outline-none"
+              />
+
+              {input && (
+                <button
+                  type="button"
+                  aria-label="Clear message input"
+                  onClick={() => {
+                    setInput('');
+                    inputRef.current?.focus();
+                  }}
+                  className="w-7 h-7 rounded-full bg-white/[0.06] hover:bg-white/[0.14] flex items-center justify-center text-white/60 hover:text-white transition-colors shrink-0"
                 >
-                  <span>Ask Buddy</span>
-                  <Send className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </motion.button>
-              </form>
-            </div>
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              <motion.button
+                type="submit"
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.94 }}
+                disabled={sending || !input.trim()}
+                aria-label="Send message to Brew Buddy"
+                className="group px-5 py-2.5 rounded-full bg-[#E6B84D] hover:bg-[#f0c766] disabled:bg-white/10 disabled:text-white/35 text-xs font-extrabold uppercase tracking-wider text-[#050507] inline-flex items-center gap-2 transition-all shrink-0 shadow-[0_6px_18px_rgba(230,184,77,0.22)] disabled:shadow-none"
+              >
+                <span>Ask Buddy</span>
+                <Send className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+              </motion.button>
+            </form>
           </div>
         </section>
       </div>

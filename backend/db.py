@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import os
+import secrets
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -24,6 +25,21 @@ from backend.order_service import (
 )
 
 DEFAULT_DATABASE_URL = "postgresql://postgres:postgres@localhost:5432/daily_brew"
+ORDER_MODIFICATION_WINDOW_SECONDS = 120
+ORDER_PREP_WINDOW_SECONDS = 600
+
+
+def _ensure_utc(value: datetime | str) -> datetime:
+    parsed = datetime.fromisoformat(value) if isinstance(value, str) else value
+    if parsed.tzinfo is None:
+        return parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc)
+
+
+def _remaining_mod_seconds(created_at: datetime | str, now: datetime | None = None) -> int:
+    ref_now = now or datetime.now(timezone.utc)
+    elapsed = (ref_now - _ensure_utc(created_at)).total_seconds()
+    return max(0, int(ORDER_MODIFICATION_WINDOW_SECONDS - elapsed))
 
 SCHEMA_SQL = """
 CREATE TABLE IF NOT EXISTS products (
@@ -93,6 +109,43 @@ ALTER TABLE customers ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL D
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
 ALTER TABLE customers ALTER COLUMN phone_e164 DROP NOT NULL;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_email TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_note TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_method TEXT NOT NULL DEFAULT 'Cash on Delivery';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_address TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS return_reason TEXT NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS status_updated_at TIMESTAMPTZ;
+
+CREATE TABLE IF NOT EXISTS user_notifications (
+  id BIGSERIAL PRIMARY KEY,
+  customer_email TEXT NOT NULL,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'order',
+  order_id TEXT NOT NULL DEFAULT '',
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_user_notifications_email ON user_notifications (customer_email, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS newsletter_subscriptions (
+  email TEXT PRIMARY KEY,
+  customer_id BIGINT REFERENCES customers(id) ON DELETE CASCADE,
+  is_subscribed BOOLEAN NOT NULL DEFAULT TRUE,
+  subscribed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  unsubscribed_at TIMESTAMPTZ,
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS customer_addresses (
+  id BIGSERIAL PRIMARY KEY,
+  customer_id BIGINT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  label TEXT NOT NULL DEFAULT 'Home',
+  address TEXT NOT NULL,
+  pincode TEXT NOT NULL,
+  is_default BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+CREATE INDEX IF NOT EXISTS idx_customer_addresses_cid ON customer_addresses (customer_id, is_default DESC, id DESC);
 
 CREATE TABLE IF NOT EXISTS email_otp_challenges (
   id BIGSERIAL PRIMARY KEY,
@@ -603,7 +656,164 @@ class PostgresStore:
         data["email_verified_at"] = data["email_verified_at"].isoformat() if data["email_verified_at"] else None
         data["created_at"] = data["created_at"].isoformat()
         data["updated_at"] = data["updated_at"].isoformat()
+        data["addresses"] = self.get_customer_addresses(int(data["id"]))
+        data["is_subscribed"] = self.is_email_subscribed(data["email"])
         return data
+
+    def get_customer_addresses(self, customer_id: int) -> list[dict[str, Any]]:
+        """Return saved delivery addresses for a customer, seeding from legacy columns if needed."""
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, label, address, pincode, is_default, created_at
+                    FROM customer_addresses
+                    WHERE customer_id = %s
+                    ORDER BY is_default DESC, id DESC
+                    """,
+                    (customer_id,),
+                )
+                rows = [dict(r) for r in cur.fetchall()]
+                if not rows:
+                    cur.execute(
+                        "SELECT address, pincode FROM customers WHERE id = %s",
+                        (customer_id,),
+                    )
+                    cust = cur.fetchone()
+                    if cust and (cust["address"] or "").strip():
+                        cur.execute(
+                            """
+                            INSERT INTO customer_addresses (customer_id, label, address, pincode, is_default)
+                            VALUES (%s, 'Primary', %s, %s, TRUE)
+                            RETURNING id, label, address, pincode, is_default, created_at
+                            """,
+                            (customer_id, cust["address"].strip(), (cust["pincode"] or "").strip() or "560001"),
+                        )
+                        rows = [dict(cur.fetchone())]
+                        conn.commit()
+        for item in rows:
+            item["created_at"] = item["created_at"].isoformat() if item.get("created_at") else None
+        return rows
+
+    def _sync_default_address_columns(self, cur, customer_id: int) -> tuple[str, str]:
+        """Keep customers.address and customers.pincode synced with the default saved address."""
+        cur.execute(
+            """
+            SELECT address, pincode
+            FROM customer_addresses
+            WHERE customer_id = %s
+            ORDER BY is_default DESC, id DESC
+            LIMIT 1
+            """,
+            (customer_id,),
+        )
+        top = cur.fetchone()
+        addr = (top["address"] if top else "") or ""
+        pin = (top["pincode"] if top else "") or ""
+        cur.execute(
+            """
+            UPDATE customers
+            SET address = %s, pincode = %s, updated_at = NOW()
+            WHERE id = %s
+            """,
+            (addr, pin, customer_id),
+        )
+        return addr, pin
+
+    def add_customer_address(
+        self,
+        customer_id: int,
+        *,
+        label: str,
+        address: str,
+        pincode: str,
+        is_default: bool = True,
+    ) -> dict[str, Any]:
+        """Add a saved delivery address for a customer and return saved address + updated list."""
+        clean_label = (label or "Home").strip()[:40] or "Home"
+        clean_addr = address.strip()
+        clean_pin = pincode.strip()
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT COUNT(*) AS cnt FROM customer_addresses WHERE customer_id = %s",
+                    (customer_id,),
+                )
+                count = int(cur.fetchone()["cnt"])
+                make_default = bool(is_default or count == 0)
+                if make_default:
+                    cur.execute(
+                        "UPDATE customer_addresses SET is_default = FALSE WHERE customer_id = %s",
+                        (customer_id,),
+                    )
+                cur.execute(
+                    """
+                    INSERT INTO customer_addresses (customer_id, label, address, pincode, is_default)
+                    VALUES (%s, %s, %s, %s, %s)
+                    RETURNING id, label, address, pincode, is_default, created_at
+                    """,
+                    (customer_id, clean_label, clean_addr, clean_pin, make_default),
+                )
+                created = dict(cur.fetchone())
+                self._sync_default_address_columns(cur, customer_id)
+            conn.commit()
+        created["created_at"] = created["created_at"].isoformat() if created.get("created_at") else None
+        return created
+
+    def set_default_customer_address(self, customer_id: int, address_id: int) -> list[dict[str, Any]]:
+        """Mark one saved address as default and sync customer profile columns."""
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT id FROM customer_addresses WHERE id = %s AND customer_id = %s",
+                    (address_id, customer_id),
+                )
+                if cur.fetchone() is None:
+                    raise KeyError("Saved address was not found on your account.")
+                cur.execute(
+                    "UPDATE customer_addresses SET is_default = FALSE WHERE customer_id = %s",
+                    (customer_id,),
+                )
+                cur.execute(
+                    "UPDATE customer_addresses SET is_default = TRUE WHERE id = %s AND customer_id = %s",
+                    (address_id, customer_id),
+                )
+                self._sync_default_address_columns(cur, customer_id)
+            conn.commit()
+        return self.get_customer_addresses(customer_id)
+
+    def delete_customer_address(self, customer_id: int, address_id: int) -> list[dict[str, Any]]:
+        """Delete a saved address and promote next newest address if default was removed."""
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT is_default FROM customer_addresses WHERE id = %s AND customer_id = %s",
+                    (address_id, customer_id),
+                )
+                existing = cur.fetchone()
+                if existing is None:
+                    raise KeyError("Saved address was not found on your account.")
+                cur.execute(
+                    "DELETE FROM customer_addresses WHERE id = %s AND customer_id = %s",
+                    (address_id, customer_id),
+                )
+                if existing["is_default"]:
+                    cur.execute(
+                        """
+                        UPDATE customer_addresses
+                        SET is_default = TRUE
+                        WHERE id = (
+                          SELECT id FROM customer_addresses
+                          WHERE customer_id = %s
+                          ORDER BY id DESC
+                          LIMIT 1
+                        )
+                        """,
+                        (customer_id,),
+                    )
+                self._sync_default_address_columns(cur, customer_id)
+            conn.commit()
+        return self.get_customer_addresses(customer_id)
 
     def update_customer_profile(
         self,
@@ -646,6 +856,25 @@ class PostgresStore:
                         (full_name, clean_phone, clean_address, clean_pincode, customer_id, email),
                     )
                     row = dict(cur.fetchone())
+                    if clean_address and clean_pincode:
+                        cur.execute(
+                            "SELECT id FROM customer_addresses WHERE customer_id = %s AND is_default = TRUE LIMIT 1",
+                            (customer_id,),
+                        )
+                        default_row = cur.fetchone()
+                        if default_row is not None:
+                            cur.execute(
+                                "UPDATE customer_addresses SET address = %s, pincode = %s WHERE id = %s",
+                                (clean_address, clean_pincode, default_row["id"]),
+                            )
+                        else:
+                            cur.execute(
+                                """
+                                INSERT INTO customer_addresses (customer_id, label, address, pincode, is_default)
+                                VALUES (%s, 'Primary', %s, %s, TRUE)
+                                """,
+                                (customer_id, clean_address, clean_pincode),
+                            )
                 conn.commit()
         except pg_errors.UniqueViolation as exc:
             raise PhoneConflictError(
@@ -654,7 +883,30 @@ class PostgresStore:
         row["email_verified_at"] = row["email_verified_at"].isoformat() if row["email_verified_at"] else None
         row["created_at"] = row["created_at"].isoformat()
         row["updated_at"] = row["updated_at"].isoformat()
+        row["addresses"] = self.get_customer_addresses(customer_id)
+        row["is_subscribed"] = self.is_email_subscribed(email)
         return row
+
+    def _serialize_order(self, row: dict[str, Any], *, now: datetime | None = None) -> dict[str, Any]:
+        return {
+            "order_id": row["order_id"],
+            "customer_phone": row["customer_phone"],
+            "customer_email": row.get("customer_email"),
+            "customer_name": row["customer_name"],
+            "created_at": row["created_at"].isoformat(),
+            "status": row["status"],
+            "courier": row["courier"],
+            "awb": row["awb"],
+            "pincode": row["pincode"],
+            "items": row["items"],
+            "total": row["total"],
+            "customer_note": row.get("customer_note") or "",
+            "payment_method": row.get("payment_method") or "Cash on Delivery",
+            "delivery_address": row.get("delivery_address") or "",
+            "return_reason": row.get("return_reason") or "",
+            "status_updated_at": row["status_updated_at"].isoformat() if row.get("status_updated_at") else None,
+            "late_shipment_flag": is_late_shipment(row["status"], row["created_at"], now=now),
+        }
 
     def get_orders_for_customer(
         self,
@@ -673,7 +925,9 @@ class PostgresStore:
                     cur.execute(
                         """
                         SELECT order_id, customer_phone, customer_email, customer_name,
-                               created_at, status, courier, awb, pincode, items, total
+                               created_at, status, courier, awb, pincode, items, total,
+                               customer_note, payment_method, delivery_address,
+                               return_reason, status_updated_at
                         FROM orders
                         WHERE customer_email = %s OR customer_phone = %s
                         ORDER BY created_at DESC
@@ -684,7 +938,9 @@ class PostgresStore:
                     cur.execute(
                         """
                         SELECT order_id, customer_phone, customer_email, customer_name,
-                               created_at, status, courier, awb, pincode, items, total
+                               created_at, status, courier, awb, pincode, items, total,
+                               customer_note, payment_method, delivery_address,
+                               return_reason, status_updated_at
                         FROM orders
                         WHERE customer_email = %s
                         ORDER BY created_at DESC
@@ -692,25 +948,7 @@ class PostgresStore:
                         (email,),
                     )
                 rows = cur.fetchall()
-        orders: list[dict[str, Any]] = []
-        for row in rows:
-            orders.append(
-                {
-                    "order_id": row["order_id"],
-                    "customer_phone": row["customer_phone"],
-                    "customer_email": row.get("customer_email"),
-                    "customer_name": row["customer_name"],
-                    "created_at": row["created_at"].isoformat(),
-                    "status": row["status"],
-                    "courier": row["courier"],
-                    "awb": row["awb"],
-                    "pincode": row["pincode"],
-                    "items": row["items"],
-                    "total": row["total"],
-                    "late_shipment_flag": is_late_shipment(row["status"], row["created_at"], now=ref_now),
-                }
-            )
-        return orders
+        return [self._serialize_order(dict(row), now=ref_now) for row in rows]
 
     def create_customer_order(
         self,
@@ -722,6 +960,9 @@ class PostgresStore:
         items: str,
         total: int,
         pincode: str = "560001",
+        customer_note: str = "",
+        payment_method: str = "Cash on Delivery",
+        delivery_address: str = "",
     ) -> dict[str, Any]:
         """Persist a new storefront order in PostgreSQL so it appears in Order History & Brew Buddy."""
         with self.pool.connection() as conn:
@@ -730,19 +971,91 @@ class PostgresStore:
                     """
                     INSERT INTO orders (
                         order_id, customer_phone, customer_email, customer_name,
-                        created_at, status, courier, awb, pincode, items, total
+                        created_at, status, courier, awb, pincode, items, total,
+                        customer_note, payment_method, delivery_address, status_updated_at
                     )
-                    VALUES (%s, %s, %s, %s, NOW(), 'packed', '', '', %s, %s, %s)
+                    VALUES (%s, %s, %s, %s, NOW(), 'packed', '', '', %s, %s, %s, %s, %s, %s, NOW())
                     RETURNING order_id, customer_phone, customer_email, customer_name,
-                              created_at, status, courier, awb, pincode, items, total
+                              created_at, status, courier, awb, pincode, items, total,
+                              customer_note, payment_method, delivery_address,
+                              return_reason, status_updated_at
                     """,
-                    (order_id, customer_phone, customer_email, customer_name, pincode, items, int(total)),
+                    (
+                        order_id,
+                        customer_phone,
+                        customer_email,
+                        customer_name,
+                        pincode,
+                        items,
+                        int(total),
+                        customer_note.strip(),
+                        payment_method.strip() or "Cash on Delivery",
+                        delivery_address.strip(),
+                    ),
                 )
                 row = dict(cur.fetchone())
             conn.commit()
-        row["created_at"] = row["created_at"].isoformat()
-        row["late_shipment_flag"] = False
-        return row
+        return self._serialize_order(row)
+
+    def _get_owned_order(self, cur, *, order_id: str, email: str, phone_e164: str | None) -> dict[str, Any]:
+        digits = "".join(ch for ch in (phone_e164 or "") if ch.isdigit())
+        short_phone = digits[-10:] if len(digits) >= 10 else digits
+        norm_id = (order_id or "").strip().upper()
+        cur.execute(
+            """
+            SELECT order_id, customer_phone, customer_email, customer_name,
+                   created_at, status, courier, awb, pincode, items, total,
+                   customer_note, payment_method, delivery_address,
+                   return_reason, status_updated_at
+            FROM orders
+            WHERE order_id = %s
+              AND (customer_email = %s OR (%s <> '' AND customer_phone = %s))
+            """,
+            (norm_id, email, short_phone, short_phone),
+        )
+        existing = cur.fetchone()
+        if existing is None:
+            raise KeyError(f"Order {norm_id} was not found on your account.")
+        return dict(existing)
+
+    def update_customer_order_note(
+        self,
+        *,
+        order_id: str,
+        email: str,
+        phone_e164: str | None = None,
+        customer_note: str = "",
+        now: datetime | None = None,
+    ) -> dict[str, Any]:
+        """Update custom order note only while status is packed and within 2 minutes of creation."""
+        ref_now = now or datetime.now(timezone.utc)
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                existing = self._get_owned_order(cur, order_id=order_id, email=email, phone_e164=phone_e164)
+                norm_id = existing["order_id"]
+                if str(existing["status"]).lower() != "packed":
+                    raise ValueError(
+                        f"Order {norm_id} is '{existing['status']}' and notes can only be edited while 'packed'."
+                    )
+                if _remaining_mod_seconds(existing["created_at"], now=ref_now) <= 0:
+                    raise ValueError(
+                        f"The 2-minute window to edit the order note for {norm_id} has expired."
+                    )
+                cur.execute(
+                    """
+                    UPDATE orders
+                    SET customer_note = %s
+                    WHERE order_id = %s
+                    RETURNING order_id, customer_phone, customer_email, customer_name,
+                              created_at, status, courier, awb, pincode, items, total,
+                              customer_note, payment_method, delivery_address,
+                              return_reason, status_updated_at
+                    """,
+                    (customer_note.strip(), norm_id),
+                )
+                updated = dict(cur.fetchone())
+            conn.commit()
+        return self._serialize_order(updated, now=ref_now)
 
     def cancel_customer_order(
         self,
@@ -750,45 +1063,268 @@ class PostgresStore:
         order_id: str,
         email: str,
         phone_e164: str | None = None,
+        now: datetime | None = None,
     ) -> dict[str, Any]:
-        """Cancel a customer's packed order (shipped/delivered orders cannot be cancelled)."""
-        digits = "".join(ch for ch in (phone_e164 or "") if ch.isdigit())
-        short_phone = digits[-10:] if len(digits) >= 10 else digits
-        norm_id = (order_id or "").strip().upper()
+        """Cancel a customer's packed order only within 2 minutes of placing it."""
+        ref_now = now or datetime.now(timezone.utc)
         with self.pool.connection() as conn:
             with conn.cursor() as cur:
-                cur.execute(
-                    """
-                    SELECT order_id, customer_phone, customer_email, customer_name,
-                           created_at, status, courier, awb, pincode, items, total
-                    FROM orders
-                    WHERE order_id = %s
-                      AND (customer_email = %s OR (%s <> '' AND customer_phone = %s))
-                    """,
-                    (norm_id, email, short_phone, short_phone),
-                )
-                existing = cur.fetchone()
-                if existing is None:
-                    raise KeyError(f"Order {norm_id} was not found on your account.")
+                existing = self._get_owned_order(cur, order_id=order_id, email=email, phone_e164=phone_e164)
+                norm_id = existing["order_id"]
                 if str(existing["status"]).lower() != "packed":
                     raise ValueError(
                         f"Order {norm_id} is '{existing['status']}' and can only be cancelled while still 'packed'."
                     )
+                if _remaining_mod_seconds(existing["created_at"], now=ref_now) <= 0:
+                    raise ValueError(
+                        f"The 2-minute cancellation window for {norm_id} has expired."
+                    )
                 cur.execute(
                     """
                     UPDATE orders
-                    SET status = 'cancelled'
+                    SET status = 'cancelled', status_updated_at = NOW()
                     WHERE order_id = %s
                     RETURNING order_id, customer_phone, customer_email, customer_name,
-                              created_at, status, courier, awb, pincode, items, total
+                              created_at, status, courier, awb, pincode, items, total,
+                              customer_note, payment_method, delivery_address,
+                              return_reason, status_updated_at
                     """,
                     (norm_id,),
                 )
                 updated = dict(cur.fetchone())
             conn.commit()
-        updated["created_at"] = updated["created_at"].isoformat()
-        updated["late_shipment_flag"] = False
-        return updated
+        return self._serialize_order(updated, now=ref_now)
+
+    def ship_customer_order(
+        self,
+        *,
+        order_id: str,
+        email: str,
+        phone_e164: str | None = None,
+    ) -> dict[str, Any]:
+        """Dispatch a packed order -> shipped with courier and AWB tracking."""
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                existing = self._get_owned_order(cur, order_id=order_id, email=email, phone_e164=phone_e164)
+                norm_id = existing["order_id"]
+                if str(existing["status"]).lower() != "packed":
+                    raise ValueError(f"Order {norm_id} must be 'packed' before dispatching as shipped.")
+                courier = existing.get("courier") or "Delhivery Express"
+                awb = existing.get("awb") or f"DLV{100000 + secrets.randbelow(899999)}"
+                cur.execute(
+                    """
+                    UPDATE orders
+                    SET status = 'shipped',
+                        courier = %s,
+                        awb = %s,
+                        status_updated_at = NOW()
+                    WHERE order_id = %s
+                    RETURNING order_id, customer_phone, customer_email, customer_name,
+                              created_at, status, courier, awb, pincode, items, total,
+                              customer_note, payment_method, delivery_address,
+                              return_reason, status_updated_at
+                    """,
+                    (courier, awb, norm_id),
+                )
+                updated = dict(cur.fetchone())
+            conn.commit()
+        return self._serialize_order(updated)
+
+    def deliver_customer_order(
+        self,
+        *,
+        order_id: str,
+        email: str,
+        phone_e164: str | None = None,
+    ) -> dict[str, Any]:
+        """Mark a shipped order as delivered."""
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                existing = self._get_owned_order(cur, order_id=order_id, email=email, phone_e164=phone_e164)
+                norm_id = existing["order_id"]
+                if str(existing["status"]).lower() != "shipped":
+                    raise ValueError(f"Order {norm_id} must be 'shipped' before marking delivered.")
+                cur.execute(
+                    """
+                    UPDATE orders
+                    SET status = 'delivered', status_updated_at = NOW()
+                    WHERE order_id = %s
+                    RETURNING order_id, customer_phone, customer_email, customer_name,
+                              created_at, status, courier, awb, pincode, items, total,
+                              customer_note, payment_method, delivery_address,
+                              return_reason, status_updated_at
+                    """,
+                    (norm_id,),
+                )
+                updated = dict(cur.fetchone())
+            conn.commit()
+        return self._serialize_order(updated)
+
+    def return_customer_order(
+        self,
+        *,
+        order_id: str,
+        email: str,
+        phone_e164: str | None = None,
+        reason: str = "Customer requested return",
+    ) -> dict[str, Any]:
+        """Initiate return & refund for a delivered order."""
+        clean_reason = (reason or "Customer requested return").strip()[:240] or "Customer requested return"
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                existing = self._get_owned_order(cur, order_id=order_id, email=email, phone_e164=phone_e164)
+                norm_id = existing["order_id"]
+                if str(existing["status"]).lower() != "delivered":
+                    raise ValueError(f"Order {norm_id} must be 'delivered' before requesting a return.")
+                cur.execute(
+                    """
+                    UPDATE orders
+                    SET status = 'returned',
+                        return_reason = %s,
+                        status_updated_at = NOW()
+                    WHERE order_id = %s
+                    RETURNING order_id, customer_phone, customer_email, customer_name,
+                              created_at, status, courier, awb, pincode, items, total,
+                              customer_note, payment_method, delivery_address,
+                              return_reason, status_updated_at
+                    """,
+                    (clean_reason, norm_id),
+                )
+                updated = dict(cur.fetchone())
+            conn.commit()
+        return self._serialize_order(updated)
+
+    def create_notification(
+        self,
+        customer_email: str,
+        *,
+        title: str,
+        message: str,
+        category: str = "order",
+        order_id: str = "",
+    ) -> dict[str, Any]:
+        """Persist a timestamped user notification in PostgreSQL."""
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    INSERT INTO user_notifications (customer_email, title, message, category, order_id)
+                    VALUES (%s, %s, %s, %s, %s)
+                    RETURNING id, customer_email, title, message, category, order_id, is_read, created_at
+                    """,
+                    (customer_email.strip().lower(), title.strip(), message.strip(), category, order_id),
+                )
+                row = dict(cur.fetchone())
+            conn.commit()
+        row["created_at"] = row["created_at"].isoformat()
+        return row
+
+    def list_notifications(self, customer_email: str, limit: int = 40) -> dict[str, Any]:
+        """Return newest-first notifications and unread count for an authenticated user."""
+        norm_email = customer_email.strip().lower()
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    SELECT id, customer_email, title, message, category, order_id, is_read, created_at
+                    FROM user_notifications
+                    WHERE customer_email = %s
+                    ORDER BY created_at DESC, id DESC
+                    LIMIT %s
+                    """,
+                    (norm_email, max(1, min(int(limit), 100))),
+                )
+                rows = [dict(r) for r in cur.fetchall()]
+                cur.execute(
+                    """
+                    SELECT COUNT(*) AS cnt
+                    FROM user_notifications
+                    WHERE customer_email = %s AND is_read = FALSE
+                    """,
+                    (norm_email,),
+                )
+                unread = int(cur.fetchone()["cnt"])
+        for r in rows:
+            r["created_at"] = r["created_at"].isoformat()
+        return {"notifications": rows, "unread_count": unread}
+
+    def mark_notification_read(self, customer_email: str, notif_id: int) -> None:
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE user_notifications
+                    SET is_read = TRUE
+                    WHERE id = %s AND customer_email = %s
+                    """,
+                    (notif_id, customer_email.strip().lower()),
+                )
+            conn.commit()
+
+    def mark_all_notifications_read(self, customer_email: str) -> None:
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    """
+                    UPDATE user_notifications
+                    SET is_read = TRUE
+                    WHERE customer_email = %s AND is_read = FALSE
+                    """,
+                    (customer_email.strip().lower(),),
+                )
+            conn.commit()
+
+    def is_email_subscribed(self, email: str) -> bool:
+        norm_email = (email or "").strip().lower()
+        if not norm_email:
+            return False
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    "SELECT is_subscribed FROM newsletter_subscriptions WHERE email = %s",
+                    (norm_email,),
+                )
+                row = cur.fetchone()
+        return bool(row and row["is_subscribed"])
+
+    def set_newsletter_subscription(
+        self, customer_id: int, email: str, *, subscribed: bool
+    ) -> dict[str, Any]:
+        norm_email = email.strip().lower()
+        with self.pool.connection() as conn:
+            with conn.cursor() as cur:
+                if subscribed:
+                    cur.execute(
+                        """
+                        INSERT INTO newsletter_subscriptions (email, customer_id, is_subscribed, subscribed_at, updated_at)
+                        VALUES (%s, %s, TRUE, NOW(), NOW())
+                        ON CONFLICT (email) DO UPDATE SET
+                            customer_id = EXCLUDED.customer_id,
+                            is_subscribed = TRUE,
+                            subscribed_at = NOW(),
+                            updated_at = NOW()
+                        RETURNING email, is_subscribed, subscribed_at, unsubscribed_at
+                        """,
+                        (norm_email, customer_id),
+                    )
+                else:
+                    cur.execute(
+                        """
+                        INSERT INTO newsletter_subscriptions (email, customer_id, is_subscribed, unsubscribed_at, updated_at)
+                        VALUES (%s, %s, FALSE, NOW(), NOW())
+                        ON CONFLICT (email) DO UPDATE SET
+                            is_subscribed = FALSE,
+                            unsubscribed_at = NOW(),
+                            updated_at = NOW()
+                        RETURNING email, is_subscribed, subscribed_at, unsubscribed_at
+                        """,
+                        (norm_email, customer_id),
+                    )
+                row = dict(cur.fetchone())
+            conn.commit()
+        row["subscribed_at"] = row["subscribed_at"].isoformat() if row.get("subscribed_at") else None
+        row["unsubscribed_at"] = row["unsubscribed_at"].isoformat() if row.get("unsubscribed_at") else None
+        return row
 
     def upsert_verified_email_customer(
         self,
@@ -847,6 +1383,18 @@ class PostgresStore:
             ) from exc
         row["email_verified_at"] = row["email_verified_at"].isoformat() if row["email_verified_at"] else None
         row["created_at"] = row["created_at"].isoformat()
+        if clean_address and clean_pincode:
+            existing_addrs = self.get_customer_addresses(int(row["id"]))
+            if not existing_addrs:
+                self.add_customer_address(
+                    int(row["id"]),
+                    label="Home",
+                    address=clean_address,
+                    pincode=clean_pincode,
+                    is_default=True,
+                )
+        row["addresses"] = self.get_customer_addresses(int(row["id"]))
+        row["is_subscribed"] = self.is_email_subscribed(email)
         return row, (not existed)
 
     def create_auth_session(
@@ -894,6 +1442,8 @@ class PostgresStore:
             data["email_verified_at"].isoformat() if data.get("email_verified_at") else None
         )
         data["created_at"] = data["created_at"].isoformat() if data.get("created_at") else None
+        data["addresses"] = self.get_customer_addresses(int(data["customer_id"]))
+        data["is_subscribed"] = self.is_email_subscribed(data["email"])
         return data
 
     def revoke_auth_session(self, session_token_hash: str) -> None:

@@ -724,10 +724,10 @@ export default function CustomerLoginPage({ initialMode = 'login', onBack, onAut
                           }}
                           placeholder="Asha R"
                           aria-invalid={Boolean(fieldErrors.full_name)}
-                          className={`w-full pl-10 pr-4 py-3 rounded-2xl bg-black/55 border text-sm text-white placeholder:text-white/30 focus:outline-none transition-colors ${
+                          className={`w-full pl-10 pr-4 py-3 rounded-2xl bg-[#0B0D14]/92 border text-sm text-[#FAF7F0] placeholder:text-white/32 shadow-[inset_0_2px_6px_rgba(0,0,0,0.65)] focus:bg-[#10131F] focus:outline-none transition-all ${
                             fieldErrors.full_name
                               ? 'border-[#DF020B] ring-2 ring-[#DF020B]/25'
-                              : 'border-white/15 focus:border-[#E6B84D]'
+                              : 'border-white/[0.14] hover:border-white/25 focus:border-[#E6B84D] focus:ring-2 focus:ring-[#E6B84D]/20'
                           }`}
                         />
                       </div>
@@ -766,10 +766,10 @@ export default function CustomerLoginPage({ initialMode = 'login', onBack, onAut
                         }}
                         placeholder="you@example.com"
                         aria-invalid={Boolean(fieldErrors.email)}
-                        className={`w-full pl-10 pr-4 py-3 rounded-2xl bg-black/55 border text-sm text-white placeholder:text-white/30 focus:outline-none transition-colors ${
+                        className={`w-full pl-10 pr-4 py-3 rounded-2xl bg-[#0B0D14]/92 border text-sm text-[#FAF7F0] placeholder:text-white/32 shadow-[inset_0_2px_6px_rgba(0,0,0,0.65)] focus:bg-[#10131F] focus:outline-none transition-all ${
                           fieldErrors.email
                             ? 'border-[#DF020B] ring-2 ring-[#DF020B]/25'
-                            : 'border-white/15 focus:border-[#E6B84D]'
+                            : 'border-white/[0.14] hover:border-white/25 focus:border-[#E6B84D] focus:ring-2 focus:ring-[#E6B84D]/20'
                         }`}
                       />
                     </div>
@@ -807,10 +807,10 @@ export default function CustomerLoginPage({ initialMode = 'login', onBack, onAut
                           }}
                           placeholder="9876500011 or +919876500011"
                           aria-invalid={Boolean(fieldErrors.phone)}
-                          className={`w-full pl-10 pr-4 py-3 rounded-2xl bg-black/55 border text-sm text-white placeholder:text-white/30 focus:outline-none transition-colors ${
+                          className={`w-full pl-10 pr-4 py-3 rounded-2xl bg-[#0B0D14]/92 border text-sm text-[#FAF7F0] placeholder:text-white/32 shadow-[inset_0_2px_6px_rgba(0,0,0,0.65)] focus:bg-[#10131F] focus:outline-none transition-all ${
                             fieldErrors.phone
                               ? 'border-[#DF020B] ring-2 ring-[#DF020B]/25'
-                              : 'border-white/15 focus:border-[#E6B84D]'
+                              : 'border-white/[0.14] hover:border-white/25 focus:border-[#E6B84D] focus:ring-2 focus:ring-[#E6B84D]/20'
                           }`}
                         />
                       </div>
@@ -847,10 +847,10 @@ export default function CustomerLoginPage({ initialMode = 'login', onBack, onAut
                               }}
                               placeholder="Indiranagar, Bengaluru"
                               aria-invalid={Boolean(fieldErrors.address)}
-                              className={`w-full pl-10 pr-3 py-3 rounded-2xl bg-black/55 border text-sm text-white placeholder:text-white/30 focus:outline-none transition-colors ${
+                              className={`w-full pl-10 pr-3 py-3 rounded-2xl bg-[#0B0D14]/92 border text-sm text-[#FAF7F0] placeholder:text-white/32 shadow-[inset_0_2px_6px_rgba(0,0,0,0.65)] focus:bg-[#10131F] focus:outline-none transition-all ${
                                 fieldErrors.address
                                   ? 'border-[#DF020B] ring-2 ring-[#DF020B]/25'
-                                  : 'border-white/15 focus:border-[#E6B84D]'
+                                  : 'border-white/[0.14] hover:border-white/25 focus:border-[#E6B84D] focus:ring-2 focus:ring-[#E6B84D]/20'
                               }`}
                             />
                           </div>
@@ -882,10 +882,10 @@ export default function CustomerLoginPage({ initialMode = 'login', onBack, onAut
                               }}
                               placeholder="560038"
                               aria-invalid={Boolean(fieldErrors.pincode)}
-                              className={`w-full pl-8 pr-3 py-3 rounded-2xl bg-black/55 border text-sm font-mono text-[#E6B84D] placeholder:text-white/30 focus:outline-none transition-colors ${
+                              className={`w-full pl-8 pr-3 py-3 rounded-2xl bg-[#0B0D14]/92 border text-sm font-mono text-[#E6B84D] placeholder:text-white/32 shadow-[inset_0_2px_6px_rgba(0,0,0,0.65)] focus:bg-[#10131F] focus:outline-none transition-all ${
                                 fieldErrors.pincode
                                   ? 'border-[#DF020B] ring-2 ring-[#DF020B]/25'
-                                  : 'border-white/15 focus:border-[#E6B84D]'
+                                  : 'border-white/[0.14] hover:border-white/25 focus:border-[#E6B84D] focus:ring-2 focus:ring-[#E6B84D]/20'
                               }`}
                             />
                           </div>

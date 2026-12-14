@@ -36,6 +36,7 @@ export default function App() {
   const [bagToast, setBagToast] = useState(null);
   const [authNotice, setAuthNotice] = useState(null);
   const [orderRefreshKey, setOrderRefreshKey] = useState(0);
+  const [notifRefreshKey, setNotifRefreshKey] = useState(0);
   const [latestSavedOrder, setLatestSavedOrder] = useState(null);
   const progressRef = useRef(null);
 
@@ -215,6 +216,7 @@ export default function App() {
   const handleOrderSaved = (order) => {
     setLatestSavedOrder(order || null);
     setOrderRefreshKey((k) => k + 1);
+    setNotifRefreshKey((k) => k + 1);
   };
 
   const sharedBagAndToast = (
@@ -317,9 +319,19 @@ export default function App() {
       <>
         <BrewBuddyPage
           currentUser={currentUser}
+          csrfToken={csrfToken || readCsrfCookie()}
+          notifRefreshKey={notifRefreshKey}
           initialPrompt={chatInitialPrompt}
+          cartItems={cartItems}
           cartCount={cartCount}
           cartSubtotal={cartSubtotal}
+          onAddToCart={addToCart}
+          onUpdateQty={updateCartQty}
+          onOrderSaved={handleOrderSaved}
+          onOpenLogin={() => {
+            setPage('login');
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }}
           onPromptConsumed={() => setChatInitialPrompt('')}
           onOpenProfile={() => {
             setPage(currentUser ? 'profile' : 'login');
@@ -360,6 +372,7 @@ export default function App() {
         <CustomerProfilePage
           user={currentUser}
           csrfToken={csrfToken || readCsrfCookie()}
+          notifRefreshKey={notifRefreshKey}
           cartCount={cartCount}
           cartSubtotal={cartSubtotal}
           onUserUpdated={(updated) => setCurrentUser(updated)}
@@ -388,7 +401,9 @@ export default function App() {
           csrfToken={csrfToken || readCsrfCookie()}
           cartItems={cartItems}
           refreshOrdersKey={orderRefreshKey}
+          notifRefreshKey={notifRefreshKey}
           latestSavedOrder={latestSavedOrder}
+          onNotificationAdded={() => setNotifRefreshKey((k) => k + 1)}
           onAddToCart={addToCart}
           onUpdateQty={updateCartQty}
           onOpenBag={() => setBagOpen(true)}
@@ -429,6 +444,8 @@ export default function App() {
         onOpenOrders={() => setPage(currentUser ? 'orders' : 'login')}
         onOpenChat={() => openChatPage('')}
         currentUser={currentUser}
+        csrfToken={csrfToken || readCsrfCookie()}
+        notifRefreshKey={notifRefreshKey}
         onLogout={handleLogout}
       />
       <SectionChapterRail onOpenInspector={() => openInspector({ mode: 'collection', collectionIdx: 0 })} />
@@ -467,7 +484,25 @@ export default function App() {
           cartItems={cartItems}
           onUpdateQty={updateCartQty}
         />
-        <ReviewsLocationsFooterSection onInspect={openInspector} />
+        <ReviewsLocationsFooterSection
+          onInspect={openInspector}
+          currentUser={currentUser}
+          csrfToken={csrfToken || readCsrfCookie()}
+          onUserUpdated={(updated) => setCurrentUser(updated)}
+          onOpenLogin={(mode = 'login') => {
+            setPage(mode === 'signup' ? 'signup' : 'login');
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }}
+          onNotify={(type, title, message) =>
+            setAuthNotice({
+              id: `club-${Date.now()}`,
+              type,
+              title,
+              message,
+            })
+          }
+          onNotificationAdded={() => setNotifRefreshKey((k) => k + 1)}
+        />
       </main>
 
       <ProductInspectorModal

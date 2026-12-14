@@ -12,6 +12,7 @@ import smtplib
 import ssl
 from dataclasses import dataclass
 from email.message import EmailMessage
+from pathlib import Path
 from typing import Any, Protocol
 
 from backend.email_config import EmailConfigError, SmtpSettings
@@ -213,6 +214,216 @@ def _build_otp_message(
     return msg
 
 
+NEWSLETTER_FEATURED_ITEMS = [
+    {
+        "cid": "db_item_1",
+        "asset": ("collection", "cup-kofee.png"),
+        "title": "Daily Brew Kofee Smoke Cup",
+        "price": "₹1,899",
+        "mrp": "₹2,299",
+        "tag": "SIGNATURE VESSEL",
+        "speciality": "360° matte obsidian thermal wall engineered for zero condensation and pure crema retention.",
+    },
+    {
+        "cid": "db_item_2",
+        "asset": ("collection", "cup-iced-noir.png"),
+        "title": "Daily Brew Classic Cold Brew (6-Pack)",
+        "price": "₹540",
+        "mrp": "₹600",
+        "tag": "BESTSELLER · 200 ML × 6",
+        "speciality": "18-hour cold extraction from 100% Chikmagalur Arabica with zero added sugar and smooth cacao finish.",
+    },
+    {
+        "cid": "db_item_3",
+        "asset": ("beans", "can-boss.png"),
+        "title": "Daily Brew Hazelnut Cold Brew (6-Pack)",
+        "price": "₹570",
+        "mrp": "₹630",
+        "tag": "VELVET AROMA DROP",
+        "speciality": "Nut-free roasted hazelnut aroma infused into low-acid cold-brewed black coffee cans.",
+    },
+    {
+        "cid": "db_item_4",
+        "asset": ("beans", "packet-yellow.png"),
+        "title": "Daily Brew Roasted Coffee Beans (250g)",
+        "price": "₹399",
+        "mrp": "₹449",
+        "tag": "FRESH BATCH 088",
+        "speciality": "Small-batch medium-dark roast with toasted almond, dark chocolate & caramel sweetness.",
+    },
+]
+
+
+def _build_newsletter_showcase_message(
+    *,
+    from_email: str,
+    from_name: str,
+    to_email: str,
+    full_name: str = "",
+) -> EmailMessage:
+    """Build a dark-themed HTML catalog showcase email with inline product images, specialties & prices."""
+    clean_name = (full_name or "").strip()
+    greeting_text = f"Hi {clean_name}," if clean_name else "Hi Coffee Purist,"
+    greeting_html = f"Hi {html.escape(clean_name)}," if clean_name else "Hi Coffee Purist,"
+    escaped_email = html.escape(to_email)
+
+    assets_root = Path(__file__).resolve().parent.parent / "UI" / "public" / "assets"
+    msg = EmailMessage()
+    msg["Subject"] = "Welcome to Daily Brew Morning Drop — Featured Coffee, Vessels & Prices"
+    msg["From"] = f"{from_name} <{from_email}>"
+    msg["To"] = to_email
+
+    plain_lines = [
+        f"{greeting_text}\n",
+        "You are officially subscribed to the Daily Brew Morning Drop!\n",
+        "Featured Daily Brew Menu & Specialties:\n",
+    ]
+    item_cards_html: list[str] = []
+    attached_cids: list[tuple[str, bytes, str]] = []
+
+    for item in NEWSLETTER_FEATURED_ITEMS:
+        plain_lines.append(
+            f"- {item['title']} — {item['price']} (MRP {item['mrp']})\n  Speciality: {item['speciality']}"
+        )
+        img_path = assets_root.joinpath(*item["asset"])
+        cid = item["cid"]
+        has_img = False
+        if img_path.is_file():
+            try:
+                attached_cids.append((cid, img_path.read_bytes(), "png"))
+                has_img = True
+            except OSError:
+                has_img = False
+
+        img_html = (
+            f'<img src="cid:{cid}" alt="{html.escape(item["title"])}" width="84" '
+            f'style="display:block;width:84px;height:auto;max-height:92px;object-fit:contain;border-radius:10px;" />'
+            if has_img
+            else '<div style="width:84px;height:84px;border-radius:12px;background:#141720;text-align:center;line-height:84px;color:#E6B84D;font-weight:700;font-size:12px;">BREW</div>'
+        )
+
+        item_cards_html.append(
+            f"""
+            <tr>
+              <td style="padding:10px 0;">
+                <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#11131B;border:1px solid #252936;border-radius:16px;">
+                  <tr>
+                    <td width="104" valign="middle" align="center" style="padding:14px;background-color:#08090D;border-right:1px solid #1E222E;border-radius:16px 0 0 16px;">
+                      {img_html}
+                    </td>
+                    <td valign="middle" style="padding:14px 16px;">
+                      <div style="font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#E6B84D;margin-bottom:4px;">
+                        {html.escape(item["tag"])}
+                      </div>
+                      <div style="font-size:16px;font-weight:700;color:#FFFFFF;line-height:1.25;">
+                        {html.escape(item["title"])}
+                      </div>
+                      <p style="margin:6px 0 10px 0;font-size:12px;line-height:1.5;color:#A1A1AA;">
+                        {html.escape(item["speciality"])}
+                      </p>
+                      <div>
+                        <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#DF020B;color:#FFFFFF;font-size:13px;font-weight:800;">
+                          {html.escape(item["price"])}
+                        </span>
+                        <span style="margin-left:8px;font-size:11px;color:#71717A;text-decoration:line-through;">
+                          {html.escape(item["mrp"])}
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            """
+        )
+
+    plain_lines.append("\nUse member code BREW15 for 15% off cold brew drops.\n— Daily Brew · 100% Arabica")
+    msg.set_content("\n".join(plain_lines))
+
+    html_body = f"""\
+    <!DOCTYPE html>
+    <html lang="en">
+      <body style="margin:0;padding:0;background-color:#050507;color:#F4F4F5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#050507;padding:32px 16px;">
+          <tr>
+            <td align="center">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:580px;background-color:#0D0E12;border:1px solid #262730;border-radius:20px;overflow:hidden;">
+                <tr>
+                  <td style="height:4px;background:linear-gradient(90deg,#DF020B 0%,#E6B84D 100%);font-size:0;line-height:0;">&nbsp;</td>
+                </tr>
+                <tr>
+                  <td style="padding:26px 28px 10px 28px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td style="font-size:20px;font-weight:800;letter-spacing:1.5px;color:#FFFFFF;text-transform:uppercase;">
+                          <span style="display:inline-block;width:8px;height:8px;border-radius:999px;background-color:#DF020B;vertical-align:middle;margin-right:8px;"></span>DAILY <span style="color:#DF020B;">BREW</span>
+                        </td>
+                        <td align="right">
+                          <span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:#1D1912;border:1px solid #594418;color:#E6B84D;font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;">
+                            Morning Drop List
+                          </span>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:8px 28px 16px 28px;">
+                    <h1 style="margin:0 0 10px 0;font-size:24px;line-height:1.25;font-weight:700;color:#FFFFFF;">
+                      Welcome to Daily Brew&apos;s Signature Drops
+                    </h1>
+                    <p style="margin:0 0 8px 0;font-size:14px;line-height:1.6;color:#E4E4E7;">
+                      {greeting_html}
+                    </p>
+                    <p style="margin:0;font-size:13px;line-height:1.6;color:#A1A1AA;">
+                      Your verified account <strong style="color:#E6B84D;">{escaped_email}</strong> is now subscribed. Explore our flagship coffee vessels, cold brews, and fresh single-origin beans below:
+                    </p>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:4px 28px 18px 28px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                      {''.join(item_cards_html)}
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:0 28px 24px 28px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#15120B;border:1px solid #594418;border-radius:14px;">
+                      <tr>
+                        <td style="padding:14px 18px;font-size:12px;color:#E4E4E7;">
+                          <strong style="color:#E6B84D;">Member Offer:</strong> Use code <strong style="color:#FFFFFF;">BREW15</strong> on cold brew packs. You can unsubscribe anytime directly from the Daily Brew landing page.
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+                <tr>
+                  <td style="padding:16px 28px 24px 28px;border-top:1px solid #1E2028;font-size:11px;line-height:1.5;color:#71717A;">
+                    &copy; 2026 Daily Brew &middot; Bengaluru Roastery &middot; 100% Arabica<br />
+                    Sent exclusively to your verified login email: {escaped_email}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+      </body>
+    </html>
+    """
+    msg.add_alternative(html_body, subtype="html")
+    html_part = msg.get_payload()[1]
+    for cid, img_bytes, subtype in attached_cids:
+        html_part.add_related(
+            img_bytes,
+            maintype="image",
+            subtype=subtype,
+            cid=f"<{cid}>",
+            filename=f"{cid}.{subtype}",
+        )
+    return msg
+
+
 class RealSmtpEmailProvider:
     """Production SMTP email provider using stdlib smtplib + TLS."""
 
@@ -270,6 +481,22 @@ class RealSmtpEmailProvider:
                 f"Unable to deliver verification email via SMTP ({type(exc).__name__})."
             ) from exc
 
+    async def send_newsletter_email(self, to_email: str, *, full_name: str = "") -> EmailSendResult:
+        """Send featured Daily Brew showcase HTML email with item images & prices."""
+        msg = _build_newsletter_showcase_message(
+            from_email=self.settings.from_email,
+            from_name=self.settings.from_name,
+            to_email=to_email,
+            full_name=full_name,
+        )
+        try:
+            await asyncio.to_thread(self._send_sync, msg)
+            return EmailSendResult(sent=True, to_email=to_email)
+        except Exception as exc:
+            raise EmailDeliveryOutageError(
+                f"Unable to deliver newsletter email via SMTP ({type(exc).__name__})."
+            ) from exc
+
 
 class MockEmailProvider:
     """In-memory mock email provider for automated tests (never sends real emails)."""
@@ -277,6 +504,7 @@ class MockEmailProvider:
     def __init__(self) -> None:
         self.outage = False
         self.sent_messages: list[dict[str, str]] = []
+        self.sent_newsletters: list[dict[str, str]] = []
         self.last_otp_by_email: dict[str, str] = {}
 
     def verify_smtp_connection(self) -> dict[str, Any]:
@@ -289,4 +517,10 @@ class MockEmailProvider:
             raise EmailDeliveryOutageError("Simulated SMTP outage.")
         self.last_otp_by_email[to_email] = otp_code
         self.sent_messages.append({"to_email": to_email, "full_name": full_name})
+        return EmailSendResult(sent=True, to_email=to_email)
+
+    async def send_newsletter_email(self, to_email: str, *, full_name: str = "") -> EmailSendResult:
+        if self.outage:
+            raise EmailDeliveryOutageError("Simulated SMTP outage.")
+        self.sent_newsletters.append({"to_email": to_email, "full_name": full_name})
         return EmailSendResult(sent=True, to_email=to_email)

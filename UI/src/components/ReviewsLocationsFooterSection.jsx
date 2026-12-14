@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, ArrowUpRight, Check, Copy } from 'lucide-react';
+import { MapPin, ArrowUpRight, Check, Copy, AlertCircle, Mail, LogIn, XCircle } from 'lucide-react';
 import { COMMUNITY_REVIEWS, LOCATIONS_LIST } from '../data/covaCoffeeData';
 import FluidShaderBackground from './FluidShaderBackground';
 import SectionBackdropFX from './SectionBackdropFX';
@@ -11,10 +11,35 @@ import {
   TiltSpotlightCard,
 } from './MotionPrimitives';
 
-export default function ReviewsLocationsFooterSection({ onInspect }) {
-  const [email, setEmail] = useState('');
-  const [subscribed, setSubscribed] = useState(false);
+function readCsrfCookieClient() {
+  const match = document.cookie.match(/(?:^|;\s*)db_csrf=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : '';
+}
+
+export default function ReviewsLocationsFooterSection({
+  onInspect,
+  currentUser = null,
+  csrfToken = '',
+  onUserUpdated,
+  onOpenLogin,
+  onNotify,
+  onNotificationAdded,
+}) {
+  const [email, setEmail] = useState(currentUser?.is_subscribed ? currentUser.email : '');
+  const [subscribed, setSubscribed] = useState(Boolean(currentUser?.is_subscribed));
+  const [subLoading, setSubLoading] = useState(false);
+  const [subError, setSubError] = useState('');
+  const [subSuccess, setSubSuccess] = useState('');
   const [copiedEmail, setCopiedEmail] = useState(false);
+
+  useEffect(() => {
+    if (currentUser?.is_subscribed && currentUser?.email) {
+      setSubscribed(true);
+      setEmail(currentUser.email);
+    } else if (!currentUser) {
+      setSubscribed(false);
+    }
+  }, [currentUser?.is_subscribed, currentUser?.email]);
 
   const handleCopyEmail = () => {
     navigator.clipboard?.writeText('support@dailybrew.in').catch(() => {});
@@ -22,11 +47,99 @@ export default function ReviewsLocationsFooterSection({ onInspect }) {
     setTimeout(() => setCopiedEmail(false), 2000);
   };
 
-  const handleSubscribe = (e) => {
+  const handleSubscribe = async (e) => {
     e.preventDefault();
-    if (email.trim()) {
+    if (subLoading || subscribed) return;
+    setSubError('');
+    setSubSuccess('');
+
+    const cleaned = email.trim().toLowerCase();
+    if (!cleaned) {
+      setSubError('Please enter your Daily Brew login email.');
+      return;
+    }
+
+    if (!currentUser?.email) {
+      const msg = 'Please log in first with your Daily Brew email to subscribe and receive our item catalog showcase email.';
+      setSubError(msg);
+      onNotify && onNotify('error', 'Login Required to Subscribe', msg);
+      return;
+    }
+
+    if (cleaned !== currentUser.email.toLowerCase()) {
+      const msg = `Subscribe email must match your logged-in email (${currentUser.email}). Mail was NOT sent.`;
+      setSubError(msg);
+      onNotify && onNotify('error', 'Email Mismatch — Mail Blocked', msg);
+      return;
+    }
+
+    setSubLoading(true);
+    const activeCsrf = csrfToken || readCsrfCookieClient();
+    try {
+      const res = await fetch('/api/v1/auth/newsletter/subscribe', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(activeCsrf ? { 'X-CSRF-Token': activeCsrf } : {}),
+        },
+        credentials: 'include',
+        body: JSON.stringify({ email: cleaned }),
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.subscribed) {
+        const msg = data?.detail || 'Could not complete newsletter subscription.';
+        setSubError(msg);
+        onNotify && onNotify('error', 'Subscribe Failed', msg);
+        return;
+      }
       setSubscribed(true);
-      setEmail('');
+      setEmail(data.email || cleaned);
+      setSubSuccess(`Subscribed! We emailed our featured coffee & cup catalog with prices to ${data.email || cleaned}.`);
+      onUserUpdated && onUserUpdated({ ...currentUser, is_subscribed: true });
+      onNotificationAdded && onNotificationAdded();
+      onNotify &&
+        onNotify(
+          'success',
+          'Subscribed · Showcase Email Sent',
+          `Sent our coffee specialties & prices template to ${data.email || cleaned}.`
+        );
+    } catch {
+      const msg = 'Unable to reach Daily Brew backend to send showcase email.';
+      setSubError(msg);
+      onNotify && onNotify('error', 'Connection Error', msg);
+    } finally {
+      setSubLoading(false);
+    }
+  };
+
+  const handleUnsubscribe = async () => {
+    if (subLoading) return;
+    setSubError('');
+    setSubSuccess('');
+    setSubLoading(true);
+    const activeCsrf = csrfToken || readCsrfCookieClient();
+    try {
+      const res = await fetch('/api/v1/auth/newsletter/unsubscribe', {
+        method: 'POST',
+        headers: activeCsrf ? { 'X-CSRF-Token': activeCsrf } : {},
+        credentials: 'include',
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setSubError(data?.detail || 'Could not unsubscribe right now.');
+        return;
+      }
+      setSubscribed(false);
+      setSubSuccess('Unsubscribed from Morning Drop emails.');
+      if (currentUser) {
+        onUserUpdated && onUserUpdated({ ...currentUser, is_subscribed: false });
+      }
+      onNotificationAdded && onNotificationAdded();
+      onNotify && onNotify('info', 'Unsubscribed', 'You have been removed from the Morning Drop list.');
+    } catch {
+      setSubError('Unable to reach backend to unsubscribe.');
+    } finally {
+      setSubLoading(false);
     }
   };
 
@@ -133,31 +246,84 @@ export default function ReviewsLocationsFooterSection({ onInspect }) {
                 JOIN THE MORNING DROP LIST
               </h3>
               <p className="text-xs text-[#D9D9D9]/65 mt-1">
-                Early access to single-origin micro-lots and batch 088 restocks.
+                {currentUser
+                  ? `Enter your logged-in email (${currentUser.email}) to receive our catalog showcase email with item photos & prices.`
+                  : 'Log in first, then subscribe with your verified email to receive our item showcase & prices template.'}
               </p>
             </div>
-            <form onSubmit={handleSubscribe} className="w-full lg:w-auto flex flex-col sm:flex-row gap-3">
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@domain.com"
-                className="px-5 py-3 rounded-full bg-black/60 border border-white/15 text-xs text-white placeholder:text-white/35 focus:outline-none focus:border-[#E6B84D] sm:w-72"
-              />
-              <button
-                type="submit"
-                className="px-6 py-3 rounded-full bg-[#E6B84D] hover:bg-[#f2c866] text-[#050507] font-condensed uppercase text-sm tracking-wide inline-flex items-center justify-center gap-2 transition-colors"
-              >
+
+            <div className="w-full lg:w-auto space-y-2">
+              <form onSubmit={handleSubscribe} className="w-full lg:w-auto flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+                <div className="relative">
+                  <Mail className="w-3.5 h-3.5 text-[#E6B84D] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="email"
+                    required
+                    readOnly={subscribed}
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      setSubError('');
+                      setSubSuccess('');
+                    }}
+                    placeholder={currentUser?.email || 'you@domain.com'}
+                    className={`pl-10 pr-5 py-3 rounded-full border text-xs focus:outline-none sm:w-72 transition-colors ${
+                      subscribed
+                        ? 'bg-emerald-500/10 border-emerald-400/45 text-emerald-200 font-mono'
+                        : 'bg-black/60 border-white/15 text-white placeholder:text-white/35 focus:border-[#E6B84D]'
+                    }`}
+                  />
+                </div>
+
                 {subscribed ? (
-                  <>
-                    <Check className="w-4 h-4" /> JOINED
-                  </>
+                  <div className="flex items-center gap-2">
+                    <span className="px-4 py-3 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 font-condensed uppercase text-sm tracking-wide inline-flex items-center gap-1.5">
+                      <Check className="w-4 h-4" /> SUBSCRIBED
+                    </span>
+                    <button
+                      type="button"
+                      disabled={subLoading}
+                      onClick={handleUnsubscribe}
+                      className="px-5 py-3 rounded-full bg-[#DF020B]/20 hover:bg-[#DF020B] border border-[#DF020B]/45 text-white font-condensed uppercase text-sm tracking-wide inline-flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                    >
+                      <XCircle className="w-4 h-4" />
+                      <span>{subLoading ? 'UPDATING...' : 'UNSUBSCRIBE'}</span>
+                    </button>
+                  </div>
                 ) : (
-                  'SUBSCRIBE'
+                  <button
+                    type="submit"
+                    disabled={subLoading}
+                    className="px-6 py-3 rounded-full bg-[#E6B84D] hover:bg-[#f2c866] disabled:opacity-50 text-[#050507] font-condensed uppercase text-sm tracking-wide inline-flex items-center justify-center gap-2 transition-colors"
+                  >
+                    <span>{subLoading ? 'SENDING MAIL...' : 'SUBSCRIBE'}</span>
+                  </button>
                 )}
-              </button>
-            </form>
+              </form>
+
+              {subError && (
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#ff8f94]">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{subError}</span>
+                  {!currentUser && onOpenLogin && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenLogin('login')}
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E6B84D] text-[#050507] font-bold uppercase text-[10px]"
+                    >
+                      <LogIn className="w-3 h-3" /> Log In
+                    </button>
+                  )}
+                </div>
+              )}
+
+              {subSuccess && (
+                <div className="text-[11px] text-emerald-300 flex items-center gap-1.5">
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span>{subSuccess}</span>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </section>

@@ -7,10 +7,13 @@ import {
   User,
 } from 'lucide-react';
 import UserAccountMenu from './UserAccountMenu';
+import NotificationBellMenu from './NotificationBellMenu';
 
 export default function SubpageHeader({
   activePage = 'profile',
   user = null,
+  csrfToken = '',
+  notifRefreshKey = 0,
   cartCount = 0,
   cartSubtotal = 0,
   onBack,
@@ -116,9 +119,17 @@ export default function SubpageHeader({
           )}
         </nav>
 
-        {/* Right: Optional Info Slot + User Account Menu */}
+        {/* Right: Optional Info Slot + Notification Bell + User Account Menu */}
         <div className="flex items-center gap-2 shrink-0">
           {rightSlot}
+          {user && (
+            <NotificationBellMenu
+              user={user}
+              csrfToken={csrfToken}
+              refreshKey={notifRefreshKey}
+              onOpenOrders={onOpenOrders}
+            />
+          )}
           {user && (
             <UserAccountMenu
               user={user}

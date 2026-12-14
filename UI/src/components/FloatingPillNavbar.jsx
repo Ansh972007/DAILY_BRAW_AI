@@ -16,6 +16,7 @@ import { NAV_LINKS } from '../data/covaCoffeeData';
 import { CovaPillButton } from './MotionPrimitives';
 import { formatINR } from './OrderBagDrawer';
 import UserAccountMenu, { getMemberInitials } from './UserAccountMenu';
+import NotificationBellMenu from './NotificationBellMenu';
 
 export default function FloatingPillNavbar({
   onOpenInspector,
@@ -27,6 +28,8 @@ export default function FloatingPillNavbar({
   onOpenOrders,
   onOpenChat,
   currentUser = null,
+  csrfToken = '',
+  notifRefreshKey = 0,
   onLogout,
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -195,6 +198,15 @@ export default function FloatingPillNavbar({
             </motion.span>
           </motion.button>
 
+          {currentUser && (
+            <NotificationBellMenu
+              user={currentUser}
+              csrfToken={csrfToken}
+              refreshKey={notifRefreshKey}
+              onOpenOrders={onOpenOrders}
+            />
+          )}
+
           {currentUser ? (
             <UserAccountMenu
               user={currentUser}
@@ -277,7 +289,16 @@ export default function FloatingPillNavbar({
               ))}
             </div>
 
-            {currentUser ? (
+            {currentUser && (
+            <NotificationBellMenu
+              user={currentUser}
+              csrfToken={csrfToken}
+              refreshKey={notifRefreshKey}
+              onOpenOrders={onOpenOrders}
+            />
+          )}
+
+          {currentUser ? (
               <div className="space-y-2.5 pt-2 border-t border-white/10">
                 <div className="rounded-2xl bg-white/[0.04] border border-white/10 p-3 flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#E6B84D] to-[#DF020B] text-[#050507] font-condensed text-base font-extrabold flex items-center justify-center shrink-0">
