@@ -128,3 +128,14 @@ Chronological record of meaningful work. Do not invent commands or results.
   - `Push-Location UI; npm run build; Pop-Location` → `✓ 1956 modules transformed`, `✓ built in 15.30s`
   - Read-only SMTP TLS check (`verify_smtp_connection()`) → `{'connected': True, 'host': 'smtp.gmail.com', 'port': 587}` (zero emails sent)
 - **Status:** Complete & verified locally; controlled 1-email live smoke test (`scripts/test_smtp_live.py`) ready upon explicit recipient + `YES` confirmation.
+
+## 2026-12-14 — Customer Order Studio, Lifecycle Actions, Notifications, Newsletter Guard, Bean Cutout Loader & Owner Review Sync
+
+- **Task ID:** UI-002
+- **Objective:** Implement owner-requested storefront upgrades (split auth, address book, payment checkout, 10m/2m windows, `packed`/`shipped`/`delivered`/`returned` transitions, Master-Detail Order Studio with item photos, persistent timestamped notification hub, email-matched newsletter with inline CID catalog email, Brew Buddy chat ordering with item visuals, circular favicon, and lag-free 2D canvas bean-cutout curtain), update documentation (`README.md`, `AI_NOTES.md`, `docs/API.md`, `docs/DATABASE.md`, `ai-logs/`), and push to `origin/phase-1-baseline`.
+- **Changed files:** `UI/index.html`, `UI/public/favicon.png`, `UI/public/favicon.ico`, `UI/src/App.jsx`, `UI/src/components/BrandIntroCurtain.jsx`, `UI/src/components/BrewBuddyPage.jsx`, `UI/src/components/CustomerOrdersPage.jsx`, `UI/src/components/NotificationBanner.jsx`, `UI/src/components/NotificationBellMenu.jsx`, `UI/src/components/ReviewsLocationsFooterSection.jsx`, `UI/src/components/FloatingPillNavbar.jsx`, `UI/src/components/SubpageHeader.jsx`, `UI/src/utils/catalogResolver.js`, `UI/src/utils/notificationTemplates.js`, `backend/db.py`, `backend/email_service.py`, `backend/auth_routes.py`, `tests/test_phase4_email_auth.py`, `README.md`, `AI_NOTES.md`, `docs/API.md`, `docs/DATABASE.md`, `docs/BUILD_LOG.md`, `ai-logs/implementation/2026-12-14-customer-studio-and-reviews.md`
+- **Commands & Results:**
+  - `.\.venv\Scripts\python.exe scripts/seed_postgres.py` → `Seeded PostgreSQL successfully: {'products': 4, 'orders': 1000, 'tickets': 120}`
+  - `Push-Location UI; npm run build; Pop-Location` → `✓ 1964 modules transformed`, `✓ built in 15.39s`
+  - `.\.venv\Scripts\python.exe -m pytest -v` → `30 passed, 1 warning in 9.34s`
+  - `git commit` (`2647954`) + `git -c http.sslBackend=openssl push origin phase-1-baseline` → pushed cleanly to GitHub (`origin/phase-1-baseline`).

@@ -6,15 +6,28 @@ Assignment source: [docs/assignment/Tech-Intern-Take-home-Assignment.pdf](docs/a
 
 ## Current status
 
-**Phase 3 complete (local `.venv` + local PostgreSQL 17, without Docker):** Built Part C Order Support (`1,000` orders + `120` tickets in PostgreSQL, FastAPI + HTML console, search by phone/order ID/AWB, newest-first, editable replies, >7-day & multi-open-ticket flags) AND the production assistant backend (Key Shelf timeout/quota failover, Store SQL vs KB RAG vs History RAG differentiation, and Redis-ready `CacheBackend`).
+**Assignment Phases 1–3 + Extended Customer Storefront & Order Studio complete (local `.venv` + local PostgreSQL 17, without Docker):** Built Part B Brew Buddy (`baseline.py`, `optimized.py`, live router with Key Shelf failover & Store SQL vs KB RAG vs History RAG), Part C Order Support (`1,000` orders + `120` tickets in PostgreSQL, FastAPI + HTML console), AND the customer storefront (`UI/`) with SMTP Email OTP auth, multi-address book, Master-Detail Order Studio, timestamped notification center, interactive Brew Buddy chat ordering, and catalog showcase newsletters (**30 pytest tests passing**).
 
 | Phase | What | Status |
 | --- | --- | --- |
 | 0 | Research, architecture, agent docs, git | Done (`fbb1173` on `main`) |
 | 1 | Brew Buddy baseline + eval | Done (15-question baseline measured on `gemini-3.5-flash-lite`) |
 | 2 | BM25 optimization + comparison | Done (-79.4% input tokens, -60.5% est. cost, 15/15 good) |
-| 3 | Order support tool (PostgreSQL) + Assistant backend (Key Shelf, History RAG, Redis-ready cache) | Done (20 pytest tests passing including live Postgres) |
-| 4 | Final polish, Loom checklist, Docker deploy packaging | Not started (next) |
+| 3 | Order support tool (PostgreSQL) + Assistant backend (Key Shelf, History RAG, Redis-ready cache) | Done (20 core pytest tests passing including live Postgres) |
+| 4 | Customer Storefront (`UI/`), SMTP Email OTP auth, Multi-Address Book, Full Order Lifecycle (`packed`/`shipped`/`delivered`/`returned`), Timestamped Notifications, Newsletter Email-Match Guard & Master-Detail Order Studio | Done (`30 passed` pytest + Vite build `1,964` modules; Docker deferred per owner review) |
+| 5+ | Docker deployment packaging & optional portal expansions | Deferred per owner review |
+
+## Owner Review & Architectural Decisions
+
+All major UX and engineering pivots requested during owner reviews are tracked in [AI_NOTES.md](AI_NOTES.md) and [docs/BUILD_LOG.md](docs/BUILD_LOG.md), including:
+
+- **PostgreSQL over SQLite** & **no-Docker rapid iteration** during active build/review (`ADR-004`, `scripts/start_postgres.ps1`).
+- **SMTP Email OTP Auth** (`smtplib` + salted HMAC-SHA256 OTP hashes, `HttpOnly` + CSRF cookies) replacing Twilio SMS OTP (`docs/features/EMAIL_AUTH.md`).
+- **Split Log In / Sign Up, Multi-Address Book & Checkout Payment Methods** (`CustomerLoginPage.jsx`, `CustomerProfilePage.jsx`, `OrderBagDrawer.jsx`).
+- **Master-Detail Order Studio & Full Lifecycle (`packed` → `shipped` → `delivered` → `returned`)** with live 10-minute prep & 2-minute edit/cancel countdowns, ordered item pedestals/images (`catalogResolver.js`), and inline return reason tracking (`CustomerOrdersPage.jsx`).
+- **Persistent Timestamped Notifications** (`user_notifications` table, glowing Bell Hub `NotificationBellMenu.jsx`, floating toasts `NotificationBanner.jsx`, and clickable Order Activity Dock).
+- **Newsletter Email-Match Guard & HTML Showcase Mail** rejecting mismatched emails (`403`, zero mails sent), keeping the subscribed address visible with **Unsubscribe**, and sending inline CID product showcase cards (`backend/email_service.py`, `ReviewsLocationsFooterSection.jsx`).
+- **Full-Window Brew Buddy Chat & Direct Item Ordering** showing product images/details and instant PostgreSQL checkout inside chat (`BrewBuddyPage.jsx`), **2D `<canvas>` coffee-bean cutout loading screen** (`BrandIntroCurtain.jsx`), and circular **Morning Brew** browser favicon (`UI/public/favicon.png`).
 
 ## How to run (under 5 minutes) — local `.venv` + PostgreSQL 17 (no Docker during dev)
 
@@ -107,6 +120,7 @@ See [config/regions.json](config/regions.json). Product brewing, storage, caffei
 ## Agent workflow artifacts
 
 - [AGENTS.md](AGENTS.md) — instructions for coding agents
-- [AI_NOTES.md](AI_NOTES.md) — real AI mistakes (none invented; empty until they happen)
+- [AI_NOTES.md](AI_NOTES.md) — real AI mistakes and human overrides / owner reviews
+- [docs/BUILD_LOG.md](docs/BUILD_LOG.md) — chronological build and verification log
 - [ai-logs/](ai-logs/README.md) — session records
 - [docs/research/](docs/research/RESEARCH_REPORT.md) — sources and conclusions

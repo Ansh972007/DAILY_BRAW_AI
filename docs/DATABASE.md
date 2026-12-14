@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS products (
 CREATE TABLE IF NOT EXISTS orders (
   order_id TEXT PRIMARY KEY,
   customer_phone TEXT NOT NULL,
+  customer_email TEXT,
   customer_name TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL,
   status TEXT NOT NULL,
@@ -32,7 +33,12 @@ CREATE TABLE IF NOT EXISTS orders (
   awb TEXT NOT NULL DEFAULT '',
   pincode TEXT NOT NULL DEFAULT '',
   items TEXT NOT NULL,
-  total INTEGER NOT NULL
+  total INTEGER NOT NULL,
+  customer_note TEXT NOT NULL DEFAULT '',
+  payment_method TEXT NOT NULL DEFAULT 'Cash on Delivery',
+  delivery_address TEXT NOT NULL DEFAULT '',
+  return_reason TEXT NOT NULL DEFAULT '',
+  status_updated_at TIMESTAMPTZ
 );
 
 CREATE TABLE IF NOT EXISTS tickets (
@@ -56,15 +62,48 @@ CREATE TABLE IF NOT EXISTS chat_messages (
 
 CREATE TABLE IF NOT EXISTS customers (
   id BIGSERIAL PRIMARY KEY,
-  email TEXT,
+  email TEXT UNIQUE,
+  phone_e164 TEXT UNIQUE,
+  country_code TEXT NOT NULL DEFAULT '',
+  national_format TEXT NOT NULL DEFAULT '',
+  full_name TEXT NOT NULL DEFAULT '',
+  address TEXT NOT NULL DEFAULT '',
+  pincode TEXT NOT NULL DEFAULT '',
   email_verified BOOLEAN NOT NULL DEFAULT FALSE,
   email_verified_at TIMESTAMPTZ,
-  phone_e164 TEXT,
-  country_code TEXT NOT NULL DEFAULT 'IN',
-  full_name TEXT NOT NULL DEFAULT '',
   phone_verified BOOLEAN NOT NULL DEFAULT FALSE,
-  verified_at TIMESTAMPTZ,
+  phone_verified_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS customer_addresses (
+  id BIGSERIAL PRIMARY KEY,
+  customer_id BIGINT NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+  label TEXT NOT NULL DEFAULT 'Home',
+  address TEXT NOT NULL,
+  pincode TEXT NOT NULL,
+  is_default BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS user_notifications (
+  id BIGSERIAL PRIMARY KEY,
+  customer_email TEXT NOT NULL,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  category TEXT NOT NULL DEFAULT 'order',
+  order_id TEXT NOT NULL DEFAULT '',
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS newsletter_subscriptions (
+  email TEXT PRIMARY KEY,
+  customer_id BIGINT REFERENCES customers(id) ON DELETE CASCADE,
+  is_subscribed BOOLEAN NOT NULL DEFAULT TRUE,
+  subscribed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  unsubscribed_at TIMESTAMPTZ,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -95,6 +134,8 @@ CREATE INDEX IF NOT EXISTS idx_orders_awb ON orders (awb) WHERE awb <> '';
 CREATE INDEX IF NOT EXISTS idx_tickets_phone_status ON tickets (customer_phone, status);
 CREATE INDEX IF NOT EXISTS idx_tickets_status_created ON tickets (status, created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_chat_session_created ON chat_messages (session_id, id DESC);
+CREATE INDEX IF NOT EXISTS idx_user_notifications_email ON user_notifications (customer_email, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_customer_addresses_cid ON customer_addresses (customer_id, is_default DESC, id DESC);
 CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_email_unique ON customers (email) WHERE email IS NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_phone_unique ON customers (phone_e164) WHERE phone_e164 IS NOT NULL;
 CREATE INDEX IF NOT EXISTS idx_email_otp_active ON email_otp_challenges (email, id DESC) WHERE consumed_at IS NULL;
