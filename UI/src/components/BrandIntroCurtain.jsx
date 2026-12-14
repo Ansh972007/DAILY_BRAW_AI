@@ -33,8 +33,8 @@ export default function BrandIntroCurtain() {
             className="font-condensed uppercase text-5xl sm:text-7xl text-white flex items-center gap-3"
           >
             <span className="w-3 h-3 rounded-full bg-[#DF020B] shadow-[0_0_24px_#DF020B]" />
-            <span>COFFEE</span>
-            <span className="text-[#E6B84D]">RISE</span>
+            <span>DAILY</span>
+            <span className="text-[#E6B84D]">BREW</span>
           </motion.div>
           <motion.div
             initial={{ scaleX: 0 }}

@@ -3,10 +3,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { MENU_ITEMS, MENU_TABS } from '../data/covaCoffeeData';
 import AlphaVideo360Player from './AlphaVideo360Player';
 import SectionBackdropFX from './SectionBackdropFX';
+import AddToCartControl from './AddToCartControl';
 import { CovaPillButton, KineticMaskTitle, SectionEyebrow } from './MotionPrimitives';
 
-export default function StickyMenuSection({ onInspect, onAddToCart }) {
-  const [activeTab, setActiveTab] = useState('ICED');
+export default function StickyMenuSection({ onInspect, onAddToCart, cartItems = [], onUpdateQty }) {
+  const [activeTab, setActiveTab] = useState('COLD BREW');
   const items = MENU_ITEMS[activeTab] || [];
 
   return (
@@ -15,7 +16,7 @@ export default function StickyMenuSection({ onInspect, onAddToCart }) {
       <div className="relative z-10 max-w-[1380px] mx-auto grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
         {/* Left Sticky Column: Category Pills + Live Transparent Pour Sequence */}
         <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
-          <SectionEyebrow label="THE COFFEE RISE MENU" dotColor="#DF020B" />
+          <SectionEyebrow label="THE DAILY BREW MENU" dotColor="#DF020B" />
           <h2 className="font-condensed uppercase text-5xl sm:text-7xl text-white leading-[0.88]">
             <KineticMaskTitle text="BUILT FOR BLACK COFFEE PURISTS." />
           </h2>
@@ -115,29 +116,25 @@ export default function StickyMenuSection({ onInspect, onAddToCart }) {
                     <span className="px-4 py-1.5 rounded-full bg-[#191B22] border border-white/10 group-hover:border-[#DF020B]/60 font-condensed text-xl sm:text-2xl text-white transition-colors">
                       {item.price}
                     </span>
-                    {onAddToCart && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onAddToCart({
-                            id: item.id || item.name,
-                            variantKey: `${item.id || item.name}::${activeTab}`,
-                            title: item.name,
-                            subtitle: `${activeTab} · ${item.meta}`,
-                            priceValue: item.priceValue,
-                            image:
-                              activeTab === 'ICED'
-                                ? '/assets/collection/cup-iced-noir.png'
-                                : activeTab === 'WHOLE BEAN'
-                                ? '/assets/beans/packet-yellow.png'
-                                : '/assets/cups/cutout-1.png',
-                          })
-                        }
-                        className="px-3 py-2 rounded-full bg-[#DF020B]/15 hover:bg-[#DF020B] border border-[#DF020B]/40 text-[10px] font-bold uppercase tracking-wider text-white transition-colors"
-                      >
-                        + ADD
-                      </button>
-                    )}
+                    <AddToCartControl
+                      item={{
+                        id: item.id || item.name,
+                        variantKey: `${item.id || item.name}::${activeTab}`,
+                        title: item.name,
+                        subtitle: `${activeTab} · ${item.meta}`,
+                        priceValue: item.priceValue,
+                        image:
+                          activeTab === 'ICED'
+                            ? '/assets/collection/cup-iced-noir.png'
+                            : activeTab === 'WHOLE BEAN'
+                            ? '/assets/beans/packet-yellow.png'
+                            : '/assets/cups/cutout-1.png',
+                      }}
+                      cartItems={cartItems}
+                      onAddToCart={onAddToCart}
+                      onUpdateQty={onUpdateQty}
+                      variant="crimson"
+                    />
                   </div>
                 </div>
               ))}

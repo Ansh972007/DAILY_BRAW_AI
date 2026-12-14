@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { EXPERIENCE_CARDS } from '../data/covaCoffeeData';
 import FluidShaderBackground from './FluidShaderBackground';
 import SectionBackdropFX from './SectionBackdropFX';
+import AddToCartControl from './AddToCartControl';
 import {
   BlurRevealText,
   CovaPillButton,
@@ -11,7 +12,7 @@ import {
   TiltSpotlightCard,
 } from './MotionPrimitives';
 
-export default function ExperienceAndSpotlightSection({ onInspect, onAddToCart }) {
+export default function ExperienceAndSpotlightSection({ onInspect, onAddToCart, cartItems = [], onUpdateQty }) {
   return (
     <>
       {/* 1. "THE MORNING EXPERIENCE" 4-Card Dark Grid (COVA dark green translated to dark obsidian/roast) */}
@@ -23,7 +24,7 @@ export default function ExperienceAndSpotlightSection({ onInspect, onAddToCart }
         <div className="relative z-10 max-w-[1380px] mx-auto">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
             <div>
-              <SectionEyebrow label="THE COFFEE RISE EXPERIENCE" dotColor="#E6B84D" />
+              <SectionEyebrow label="THE DAILY BREW EXPERIENCE" dotColor="#E6B84D" />
               <h2 className="mt-4 font-condensed uppercase text-5xl sm:text-7xl text-white leading-[0.88]">
                 <BlurRevealText text="BUILT FOR EVERY HOUR." />
               </h2>
@@ -64,9 +65,9 @@ export default function ExperienceAndSpotlightSection({ onInspect, onAddToCart }
               <BlurRevealText text="CRAFTING BLACK COFFEE WORTH SLOWING FOR." />
             </h2>
             <p className="text-sm text-[#D9D9D9]/75 leading-relaxed max-w-lg">
-              Coffee Rise began with one conviction: great black coffee doesn&rsquo;t need syrups
-              to hide behind. It needs high-elevation lots, disciplined dark roasting, and a matte
-              vessel you look forward to holding every morning.
+              Daily Brew began with one conviction: great black coffee doesn&rsquo;t need syrups
+              or added sugar to hide behind. It needs 100% Arabica beans, disciplined dark roasting,
+              and cold-steeped craft you look forward to pouring every morning.
             </p>
             <div className="flex flex-wrap items-center gap-4">
               <span className="px-4 py-2 rounded-full bg-[#E6B84D] text-[#050507] font-condensed uppercase text-sm tracking-wide">
@@ -96,7 +97,7 @@ export default function ExperienceAndSpotlightSection({ onInspect, onAddToCart }
             />
             <motion.img
               src="/assets/cups/cutout-1.png"
-              alt="Coffee Rise signature black cup"
+              alt="Daily Brew signature black cup"
               whileHover={{ scale: 1.05 }}
               className="relative z-20 h-72 sm:h-96 w-auto object-contain translate-x-6 sm:translate-x-10 rotate-6 drop-shadow-[0_32px_55px_rgba(0,0,0,0.95)] cursor-pointer"
               onClick={() => onInspect && onInspect({ mode: '360', angleIndex: 0 })}
@@ -203,25 +204,24 @@ export default function ExperienceAndSpotlightSection({ onInspect, onAddToCart }
             </div>
 
             <div className="relative z-10 flex items-center justify-between gap-4">
-              <span className="font-condensed text-5xl sm:text-6xl">₹349</span>
-              <CovaPillButton
-                label="ORDER NOW"
+              <div>
+                <span className="font-condensed text-5xl sm:text-6xl">₹540</span>
+                <span className="ml-2 text-xs text-white/75 line-through">MRP ₹600</span>
+              </div>
+              <AddToCartControl
+                item={{
+                  id: 'classic-cold-brew-6pk',
+                  variantKey: 'classic-cold-brew-6pk::SPOTLIGHT',
+                  title: 'DAILY BREW CLASSIC COLD BREW (6-PACK)',
+                  subtitle: '200 ml × 6 Bottles · 150 mg Caffeine',
+                  priceValue: 540,
+                  image: '/assets/collection/cup-iced-noir.png',
+                }}
+                cartItems={cartItems}
+                onAddToCart={onAddToCart}
+                onUpdateQty={onUpdateQty}
+                label="ADD TO CART"
                 variant="gold"
-                onClick={() =>
-                  onAddToCart
-                    ? onAddToCart(
-                        {
-                          id: 'menu-flash-iced-black',
-                          variantKey: 'menu-flash-iced-black::SPOTLIGHT',
-                          title: 'FLASH ICED BLACK',
-                          subtitle: 'Brewed hot over crystal ice',
-                          priceValue: 349,
-                          image: '/assets/collection/cup-iced-noir.png',
-                        },
-                        true
-                      )
-                    : onInspect && onInspect({ mode: 'collection', collectionIdx: 5 })
-                }
               />
             </div>
           </div>

@@ -18,27 +18,27 @@ Assignment-critical work (Phases 0–4) always beats product-vision work (Phases
 
 ### Phase 1 — Brew Buddy baseline
 
-- **Status:** `in_progress` (approved 2026-12-14; running locally without Docker)
+- **Status:** `done` (2026-12-14; local `.venv` without Docker)
 - **Depends on:** Phase 0; Gemini API key
-- **Work:** KB (5 supplied + 10–15 extra); `baseline.py`; `call_llm`; `eval/questions.txt`; `eval/expected.md`; run baseline eval; save `results_baseline.json`
-- **Acceptance:** 15 measured baseline answers with provider token counts and latency; medical/off-topic rules encoded in prompt + KB
+- **Work:** KB (5 supplied + 13 extra); `baseline.py`; `call_llm`; `eval/questions.txt`; `eval/expected.md`; run baseline eval; save `results_baseline.json`
+- **Acceptance:** 15 measured baseline answers with provider token counts and latency (`avg_in=1338.40`, `avg_out=40.13`, `avg_lat=0.81s`, `15/15` good); medical/off-topic rules encoded in prompt + KB
 - **Risks:** rate limits; Python 3.14 package issues; usage metadata field names
 
 ### Phase 2 — Brew Buddy optimization
 
-- **Status:** `not_started`
+- **Status:** `done` (2026-12-14; local `.venv` without Docker)
 - **Depends on:** Phase 1 eval set frozen
-- **Work:** BM25 top-2/3 retrieval (primary); optional deterministic skip for clear order-status questions; same 15 questions; comparison table; hand scoring
-- **Acceptance:** README table filled with **actual** numbers; cost formula; quality not silently worse without explanation
-- **Risks:** Hinglish token mismatch; retrieval dropping the safety KB entry
+- **Work:** BM25 top-3 retrieval (`backend/retriever.py`, `optimized.py`) with Hinglish synonyms & medical safety gate; same 15 questions; comparison script (`scripts/compare_eval.py`); Dubai multi-region config (`config/regions.json`)
+- **Acceptance:** README table filled with **actual** numbers (`avg_in=276.07` vs `1338.40`, `est_cost=₹18.31` vs `₹46.36`, `avg_lat=0.64s` vs `0.81s`, `15/15` good); cost formula; zero quality loss
+- **Risks:** Hinglish token mismatch; retrieval dropping the safety KB entry (mitigated & tested)
 
-### Phase 3 — Order support tool
+### Phase 3 — Order support tool & Assistant production backend
 
-- **Status:** `not_started`
-- **Depends on:** sample CSV in the PDF
-- **Work:** generate ~1,000 orders; SQLite + indexes; search; ticket suggested replies; flags; FastAPI HTML UI
-- **Acceptance:** all Part C behaviors demoable; no external send; scale paragraph in README
-- **Risks:** unrealistic generated data; timezone/date “today” for 7-day flag
+- **Status:** `done` (2026-12-14; PostgreSQL 17 local + FastAPI, without Docker)
+- **Depends on:** sample CSV in the PDF; owner override to use PostgreSQL over SQLite
+- **Work:** generated `data/orders.csv` (1,000 rows) + `data/tickets.csv` (120 rows); PostgreSQL schema + indexes (`backend/db.py`, `scripts/seed_postgres.py`); FastAPI HTML UI (`backend/app.py`, `backend/templates/support.html`); Key Shelf failover (`backend/key_shelf.py`); History RAG (`backend/memory.py`); Store SQL/KB router (`backend/router.py`); Redis-ready cache (`backend/cache.py`)
+- **Acceptance:** all Part C behaviors + concurrency/failover/SQL-vs-RAG verified (`20 passed` in pytest including live Postgres); scale note in README
+- **Risks:** unrealistic generated data; timezone/date “today” for 7-day flag (pinned in tests)
 
 ### Phase 4 — Assignment polish
 

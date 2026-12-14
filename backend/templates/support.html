@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Brew — Internal Order Support &amp; Brew Buddy Console</title>
+  <style>
+    :root {
+      --bg: #0f0e0d;
+      --card: #1a1816;
+      --border: #2e2925;
+      --text: #f5f2ee;
+      --muted: #a89f96;
+      --accent: #df020b;
+      --warn: #f59e0b;
+      --ok: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      padding: 18px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; }
+    header .sub { color: var(--muted); font-size: 0.85rem; }
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    @media (min-width: 960px) {
+      main { grid-template-columns: 1.1fr 0.9fr; }
+    }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 18px;
+    }
+    h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    form.search-bar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    input[type="text"], textarea {
+      width: 100%;
+      background: #12100f;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font: inherit;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #2b2623;
+      color: var(--text);
+    }
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      background: #141210;
+    }
+    .row-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .badge {
+      display: inline-block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+    .badge-status { background: #262220; color: var(--text); }
+    .badge-late { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid var(--warn); }
+    .badge-multi { background: rgba(223, 2, 11, 0.2); color: #f87171; border: 1px solid var(--accent); }
+    .meta { color: var(--muted); font-size: 0.85rem; margin-top: 4px; }
+    .reply-box { margin-top: 10px; }
+    .reply-actions {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 6px;
+      gap: 8px;
+    }
+    .hint { color: var(--muted); font-size: 0.8rem; }
+    .copied { color: var(--ok); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Daily Brew — Internal Order Support ("Where is my order?")</h1>
+      <div class="sub">PostgreSQL-backed lookup • Newest-first orders • Editable replies (local only, never auto-sent)</div>
+    </div>
+    <div class="sub">Try: <code>9876500011</code>, <code>DB10231</code>, or <code>DL883201</code></div>
+  </header>
+
+  <main>
+    <section class="panel">
+      <h2>1. Order Search (Phone / Order ID / AWB)</h2>
+      <form class="search-bar" method="get" action="/">
+        <input type="text" name="q" value="{{ query }}" placeholder="Enter phone (9876500011), order ID (DB10231), or AWB (DL883201)" />
+        <button type="submit">Search</button>
+      </form>
+
+      {% if error %}
+        <p style="color:#f87171;">{{ error }}</p>
+      {% endif %}
+
+      {% if search_result %}
+        <div class="meta" style="margin-bottom:10px;">
+          Match type: <strong>{{ search_result.match_type }}</strong> •
+          Found <strong>{{ search_result.orders | length }}</strong> order(s) (newest first)
+        </div>
+
+        {% if search_result.orders %}
+          {% for order in search_result.orders %}
+            <div class="card">
+              <div class="row-top">
+                <strong>{{ order.order_id }} — {{ order.customer_name }} ({{ order.customer_phone }})</strong>
+                <div>
+                  <span class="badge badge-status">{{ order.status }}</span>
+                  {% if order.late_shipment_flag %}
+                    <span class="badge badge-late">Shipped &gt; 7 Days</span>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="meta">
+                {{ order.items }} • ₹{{ order.total }} • Created: {{ order.created_at }}<br />
+                Courier: {{ order.courier or "Not assigned" }} • AWB: {{ order.awb or "Pending" }} • Pin: {{ order.pincode }}
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="meta">No orders found for "{{ search_result.query }}".</p>
+        {% endif %}
+      {% else %}
+        <p class="meta">Search by phone, order ID, or courier AWB to view all orders for that customer newest-first.</p>
+      {% endif %}
+
+      <hr style="border-color: var(--border); margin: 18px 0;" />
+      <h2>2. Brew Buddy Assistant Test (Store SQL + KB RAG + Failover)</h2>
+      <form id="chat-form" class="search-bar" onsubmit="sendChat(event)">
+        <input type="text" id="chat-q" placeholder="Ask e.g. 'Where is my order DB10231?' or 'cold brew kitne din chalega?'" />
+        <button type="submit">Ask</button>
+      </form>
+      <div id="chat-out" class="card" style="display:none;"></div>
+    </section>
+
+    <section class="panel">
+      <h2>Open Support Tickets ({{ tickets | length }})</h2>
+      {% for t in tickets %}
+        <div class="card">
+          <div class="row-top">
+            <strong>{{ t.ticket_id }} • {{ t.customer_phone }} ({{ t.channel }})</strong>
+            <div>
+              {% if t.multi_open_ticket_flag %}
+                <span class="badge badge-multi">{{ t.open_ticket_count }} Open Tickets</span>
+              {% endif %}
+              {% if t.late_shipment_flag %}
+                <span class="badge badge-late">Shipped &gt; 7 Days</span>
+              {% endif %}
+            </div>
+          </div>
+          <div class="meta">
+            Message: "{{ t.message }}" ({{ t.created_at }})<br />
+            {% if t.latest_order %}
+              Latest Order: <strong>{{ t.latest_order.order_id }}</strong> —
+              <span class="badge badge-status">{{ t.latest_order.status }}</span>
+              ({{ t.latest_order.courier or "No courier" }} {{ t.latest_order.awb or "" }})
+            {% else %}
+              Latest Order: <em>None found</em>
+            {% endif %}
+          </div>
+          <div class="reply-box">
+            <label class="hint" for="reply-{{ t.ticket_id }}">Suggested Reply (editable; local only):</label>
+            <textarea id="reply-{{ t.ticket_id }}" rows="3">{{ t.suggested_reply }}</textarea>
+            <div class="reply-actions">
+              <span class="hint" id="status-{{ t.ticket_id }}">Edit before copying—no external message is sent.</span>
+              <button type="button" class="secondary" onclick="copyReply('{{ t.ticket_id }}')">Copy Reply</button>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </section>
+  </main>
+
+  <script>
+    function copyReply(ticketId) {
+      const box = document.getElementById("reply-" + ticketId);
+      const status = document.getElementById("status-" + ticketId);
+      navigator.clipboard.writeText(box.value).then(() => {
+        status.textContent = "Copied edited reply locally.";
+        status.className = "copied";
+      });
+    }
+
+    async function sendChat(e) {
+      e.preventDefault();
+      const input = document.getElementById("chat-q");
+      const out = document.getElementById("chat-out");
+      const q = input.value.trim();
+      if (!q) return;
+      out.style.display = "block";
+      out.textContent = "Thinking...";
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session_id: "support-console", question: q })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        out.textContent = data.detail || "Request failed";
+        return;
+      }
+      out.innerHTML =
+        "<strong>" + (data.model_used || "assistant") + "</strong> (" + data.preferred_tier + ")<br/>" +
+        "<p style='margin:6px 0'>" + data.answer.replace(/</g, "&lt;") + "</p>" +
+        "<div class='hint'>SQL: " + data.sources_used.store_sql +
+        " • KB: " + (data.sources_used.kb_ids.join(", ") || "none") +
+        " • History turns: " + data.sources_used.recent_history_turns + "</div>";
+    }
+  </script>
+</body>
+</html>

@@ -215,6 +215,9 @@ export function CovaPillButton({
   variant = 'crimson', // 'crimson' | 'gold' | 'glass'
   onClick,
   href,
+  type,
+  disabled = false,
+  loading = false,
   className = '',
 }) {
   const styles = {
@@ -232,24 +235,37 @@ export function CovaPillButton({
     },
   }[variant];
 
+  const isDisabled = disabled || loading;
+
   const inner = (
     <>
       <span className="font-condensed uppercase tracking-wide text-sm sm:text-base leading-none pl-1">
         {label}
       </span>
       <span
-        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-transform duration-300 group-hover:rotate-[-35deg] ${styles.circle}`}
+        className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center transition-transform duration-300 ${
+          loading ? '' : 'group-hover:rotate-[-35deg]'
+        } ${styles.circle}`}
       >
-        <ArrowRight className="w-3.5 h-3.5 stroke-[2.4]" />
+        {loading ? (
+          <span className="w-3.5 h-3.5 rounded-full border-2 border-current border-t-transparent animate-spin" />
+        ) : (
+          <ArrowRight className="w-3.5 h-3.5 stroke-[2.4]" />
+        )}
       </span>
     </>
   );
 
-  const base = `group inline-flex items-center justify-between gap-3 pl-5 pr-1.5 py-1.5 rounded-full transition-all duration-300 active:scale-[0.97] ${styles.wrap} ${className}`;
+  const base = `group inline-flex items-center justify-between gap-3 pl-5 pr-1.5 py-1.5 rounded-full transition-all duration-300 active:scale-[0.97] disabled:opacity-65 disabled:cursor-not-allowed ${styles.wrap} ${className}`;
 
-  if (onClick) {
+  if (onClick || type) {
     return (
-      <button type="button" onClick={onClick} className={base}>
+      <button
+        type={type || 'button'}
+        onClick={onClick}
+        disabled={isDisabled}
+        className={base}
+      >
         {inner}
       </button>
     );

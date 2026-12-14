@@ -40,8 +40,9 @@ daily-brew-ai/
 | Language | Python 3.14 | Matches assignment “Python or TypeScript”; local toolchain already has it |
 | LLM | Google Gemini Flash-Lite via `google-genai` | Free-tier input/output listed for Flash-Lite; stay under ₹200 |
 | Retrieval | BM25 (`rank-bm25`) | ~15–20 KB docs; no embeddings or vector DB needed |
-| Part C API/UI | FastAPI + server-rendered HTML | One runtime, easy demo, SQLite bonus |
-| Data | SQLite loaded from CSV | Indexes for 1-lakh-order README answer |
+| Part C API/UI | FastAPI + server-rendered HTML (+ optional Vite `UI/` storefront) | One API runtime; Postgres-backed Part C + customer phone auth |
+| Data | PostgreSQL 17 (`psycopg_pool`) loaded from CSV | Owner override (2026-12-14) over SQLite for concurrent writes; B-tree indexes |
+| Email Auth | SMTP Email OTP (`smtplib` + HMAC-SHA256) | Backend-only 6-digit OTPs, 5-min expiry, `HttpOnly` sessions (`EMAIL_AUTH_ENABLED=true` via `.env`) |
 | Secrets | `.env` (gitignored) | Keys never in frontend or repo |
 
 Not in assignment scope: Redis, Next.js, vector search, multi-provider live routing.

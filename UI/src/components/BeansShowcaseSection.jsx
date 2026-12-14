@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Flame, Play, Compass } from 'lucide-react';
 import { BEAN_PACKETS, RTD_CANS } from '../data/covaCoffeeData';
 import FluidShaderBackground from './FluidShaderBackground';
+import AddToCartControl from './AddToCartControl';
 import {
   BloomWaveText,
   BlurRevealText,
@@ -12,7 +13,7 @@ import {
   TiltSpotlightCard,
 } from './MotionPrimitives';
 
-export default function BeansShowcaseSection({ onInspect, onAddToCart }) {
+export default function BeansShowcaseSection({ onInspect, onAddToCart, cartItems = [], onUpdateQty }) {
   const [selectedBeanIdx, setSelectedBeanIdx] = useState(0);
   const activeBean = BEAN_PACKETS[selectedBeanIdx] || BEAN_PACKETS[0];
 
@@ -28,9 +29,9 @@ export default function BeansShowcaseSection({ onInspect, onAddToCart }) {
         {/* Section Heading */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div>
-            <SectionEyebrow label="WHOLE BEAN & RESERVE DROP" dotColor="#FACC15" />
+            <SectionEyebrow label="WHOLE BEAN & COLD BREW DROP" dotColor="#FACC15" />
             <h2 className="mt-4 font-condensed uppercase text-5xl sm:text-7xl lg:text-8xl text-white leading-[0.88]">
-              <BlurRevealText text="COFERIUM ORIGIN SERIES" />
+              <BlurRevealText text="DAILY BREW ORIGIN SERIES" />
             </h2>
           </div>
           <p className="text-xs sm:text-sm text-[#D9D9D9]/70 max-w-md leading-relaxed">
@@ -72,14 +73,14 @@ export default function BeansShowcaseSection({ onInspect, onAddToCart }) {
               </h3>
             </RedactedReveal>
             <p className="text-sm text-[#D9D9D9]/75 max-w-xl leading-relaxed">
-              From sun-drenched Brasilian canopies to high-altitude Nicaraguan volcanic ridges — every Coferium 1 KG
-              pouch seals single-origin crema inside foil-locked aroma valves.
+              From sun-drenched Chikmagalur estates to high-altitude Arabica ridges — every Daily Brew
+              pack seals small-batch roast freshness inside aroma-locked packaging.
             </p>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2">
               {[
-                { label: 'Pack Size', val: '1000g Valve Foil' },
-                { label: 'Grind Profile', val: 'Whole Bean Arabica' },
-                { label: 'Roast Window', val: 'Small-Batch 48h' },
+                { label: 'Pack Size', val: '250g / 6-Pack' },
+                { label: 'Grind Profile', val: 'Whole / Coarse / Fine' },
+                { label: 'Shipping', val: 'Free Prepaid ₹499+' },
               ].map((stat) => (
                 <div
                   key={stat.label}
@@ -198,24 +199,20 @@ export default function BeansShowcaseSection({ onInspect, onAddToCart }) {
                     <p className="text-sm text-[#D9D9D9]/85 leading-relaxed">{activeBean.notes}</p>
                     <div className="pt-2 flex flex-wrap items-center gap-3">
                       <span className="font-condensed text-3xl text-white">{activeBean.price}</span>
-                      {onAddToCart && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onAddToCart({
-                              id: activeBean.id,
-                              variantKey: `${activeBean.id}::1kg`,
-                              title: activeBean.name,
-                              subtitle: activeBean.subtitle,
-                              priceValue: activeBean.priceValue,
-                              image: activeBean.image,
-                            })
-                          }
-                          className="px-4 py-2 rounded-full bg-white text-[#050507] hover:bg-[#E6B84D] text-[11px] font-bold uppercase tracking-wider transition-colors"
-                        >
-                          + ADD BAG
-                        </button>
-                      )}
+                      <AddToCartControl
+                        item={{
+                          id: activeBean.id,
+                          variantKey: `${activeBean.id}::1kg`,
+                          title: activeBean.name,
+                          subtitle: activeBean.subtitle,
+                          priceValue: activeBean.priceValue,
+                          image: activeBean.image,
+                        }}
+                        cartItems={cartItems}
+                        onAddToCart={onAddToCart}
+                        onUpdateQty={onUpdateQty}
+                        variant="gold"
+                      />
                       <CovaPillButton
                         label="INSPECT VESSELS"
                         variant="gold"
@@ -263,17 +260,17 @@ export default function BeansShowcaseSection({ onInspect, onAddToCart }) {
           </div>
         </div>
 
-        {/* PART 3: Chilled Ready-to-Drink Reserve Row (Suntory BOSS Cut from 8.1s + Nescafé Cold Brew) */}
+        {/* PART 3: Chilled Ready-to-Drink Daily Brew Row */}
         <div className="space-y-6">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <SectionEyebrow label="CHILLED READY-TO-DRINK" dotColor="#DF020B" />
               <h3 className="mt-2 font-condensed uppercase text-4xl sm:text-5xl text-white">
-                COLD CAN DROP
+                DAILY BREW COLD BREW &amp; INSTANT
               </h3>
             </div>
             <span className="text-xs text-[#D9D9D9]/60">
-              Precision-trimmed product showcase · Zero-background can cutouts
+              100% Arabica · 0g Added Sugar · Code BREW15 for 15% Off ₹499+
             </span>
           </div>
 
@@ -324,24 +321,20 @@ export default function BeansShowcaseSection({ onInspect, onAddToCart }) {
                       <p className="mt-2 text-xs text-[#D9D9D9]/70 leading-relaxed">{can.copy}</p>
                       <div className="mt-4 pt-3 border-t border-white/[0.08] flex items-center justify-between gap-2">
                         <span className="font-condensed text-2xl text-white">{can.price}</span>
-                        {onAddToCart && (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onAddToCart({
-                                id: can.id,
-                                variantKey: `${can.id}::rtd`,
-                                title: can.title,
-                                subtitle: can.brand,
-                                priceValue: can.priceValue,
-                                image: can.canImage,
-                              })
-                            }
-                            className="px-3.5 py-1.5 rounded-full bg-[#DF020B] hover:bg-[#b80209] text-white text-[10px] font-bold uppercase tracking-wider transition-colors"
-                          >
-                            + ADD CAN
-                          </button>
-                        )}
+                        <AddToCartControl
+                          item={{
+                            id: can.id,
+                            variantKey: `${can.id}::rtd`,
+                            title: can.title,
+                            subtitle: can.brand,
+                            priceValue: can.priceValue,
+                            image: can.canImage,
+                          }}
+                          cartItems={cartItems}
+                          onAddToCart={onAddToCart}
+                          onUpdateQty={onUpdateQty}
+                          variant="crimson"
+                        />
                       </div>
                     </div>
                   </div>

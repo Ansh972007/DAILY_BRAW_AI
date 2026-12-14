@@ -1,0 +1,121 @@
+ticket_id,customer_phone,created_at,channel,message,status
+T501,9876500011,2026-11-26T11:00:00,whatsapp,where is my order??,open
+T502,9876500033,2026-11-26T12:30:00,email,"I never got my coffee, refund please",open
+T503,9876500011,2026-12-13T18:00:00,whatsapp,Tracking link hasn't updated since dispatch.,open
+T504,9876500899,2026-12-14T03:00:00,email,Need urgent delivery update before weekend.,open
+T505,9876502021,2026-12-13T23:00:00,email,Where is my order? It has been days.,open
+T506,9876506917,2026-12-13T19:00:00,email,Need urgent delivery update before weekend.,open
+T507,9876505081,2026-12-12T15:00:00,whatsapp,Please share my AWB / courier update.,open
+T508,9876504044,2026-12-13T04:00:00,email,Want to confirm delivery slot for my coffee pack.,open
+T509,9876505489,2026-12-12T23:00:00,email,Where is my order? It has been days.,open
+T510,9876508056,2026-12-14T04:00:00,whatsapp,Want to confirm delivery slot for my coffee pack.,open
+T511,9876507019,2026-12-14T03:00:00,email,Need urgent delivery update before weekend.,open
+T512,9876509263,2026-12-08T01:00:00,email,"Order still shows shipped, not delivered yet.",open
+T513,9876500848,2026-12-10T13:00:00,whatsapp,Please share my AWB / courier update.,closed
+T514,9876500729,2026-12-13T18:00:00,email,Tracking link hasn't updated since dispatch.,open
+T515,9876503109,2026-12-11T01:00:00,email,Where is my order? It has been days.,open
+T516,9876503177,2026-12-02T00:00:00,email,Tracking link hasn't updated since dispatch.,closed
+T517,9876508889,2026-12-11T11:00:00,email,Please share my AWB / courier update.,closed
+T518,9876503772,2026-12-04T06:00:00,whatsapp,Please share my AWB / courier update.,open
+T519,9876505931,2026-12-13T02:00:00,email,Need urgent delivery update before weekend.,closed
+T520,9876504979,2026-12-10T14:00:00,whatsapp,Where is my order? It has been days.,closed
+T521,9876502480,2026-11-29T22:00:00,email,Tracking link hasn't updated since dispatch.,open
+T522,9876506067,2026-12-08T22:00:00,whatsapp,Want to confirm delivery slot for my coffee pack.,open
+T523,9876504758,2026-12-08T13:00:00,whatsapp,"Order still shows shipped, not delivered yet.",open
+T524,9876501511,2026-11-29T16:00:00,whatsapp,Please share my AWB / courier update.,open
+T525,9876508821,2026-11-30T12:00:00,email,Where is my order? It has been days.,closed
+T526,9876507665,2026-11-29T21:00:00,email,Please share my AWB / courier update.,closed
+T527,9876503823,2026-12-01T14:00:00,whatsapp,Need urgent delivery update before weekend.,open
+T528,9876506186,2026-12-01T07:00:00,whatsapp,Where is my order? It has been days.,open
+T529,9876500525,2026-12-03T05:00:00,whatsapp,"Order still shows shipped, not delivered yet.",open
+T530,9876503449,2026-12-11T00:00:00,whatsapp,Want to confirm delivery slot for my coffee pack.,open
+T531,9876504996,2026-12-14T00:00:00,whatsapp,Please share my AWB / courier update.,closed
+T532,9876500219,2026-12-09T19:00:00,whatsapp,Want to confirm delivery slot for my coffee pack.,closed
+T533,9876506645,2026-12-03T21:00:00,email,Please share my AWB / courier update.,open
+T534,9876508175,2026-12-05T22:00:00,email,Where is my order? It has been days.,open
+T535,9876506832,2026-12-11T21:00:00,whatsapp,"Order still shows shipped, not delivered yet.",open
+T536,9876502582,2026-12-11T18:00:00,email,Want to confirm delivery slot for my coffee pack.,open
+T537,9876508515,2026-12-03T22:00:00,whatsapp,Where is my order? It has been days.,open
+T538,9876508855,2026-12-01T08:00:00,whatsapp,"Order still shows shipped, not delivered yet.",open
+T539,9876503857,2026-12-08T08:00:00,whatsapp,Want to confirm delivery slot for my coffee pack.,open
+T540,9876505778,2026-12-05T17:00:00,email,Need urgent delivery update before weekend.,closed
+T541,9876506917,2026-12-10T21:00:00,whatsapp,Tracking link hasn't updated since dispatch.,open
+T542,9876508821,2026-12-07T08:00:00,email,Need urgent delivery update before weekend.,open
+T543,9876505812,2026-11-30T15:00:00,email,Where is my order? It has been days.,closed
+T544,9876501528,2026-12-09T04:00:00,email,Want to confirm delivery slot for my coffee pack.,open
+T545,9876503534,2026-12-09T22:00:00,whatsapp,Need urgent delivery update before weekend.,closed
+T546,9876502463,2026-12-14T11:00:00,email,"Order still shows shipped, not delivered yet.",open
+T547,9876503024,2026-12-02T16:00:00,whatsapp,"Order still shows shipped, not delivered yet.",open
+T548,9876508532,2026-12-10T18:00:00,whatsapp,"Order still shows shipped, not delivered yet.",closed
+T549,9876504146,2026-12-08T10:00:00,email,Tracking link hasn't updated since dispatch.,closed
+T550,9876501494,2026-12-03T23:00:00,whatsapp,Need urgent delivery update before weekend.,closed
+T551,9876500202,2026-12-08T19:00:00,whatsapp,Where is my order? It has been days.,open
+T552,9876509025,2026-12-02T07:00:00,email,Want to confirm delivery slot for my coffee pack.,open
+T553,9876505336,2026-12-09T18:00:00,email,Tracking link hasn't updated since dispatch.,open
+T554,9876505302,2026-12-13T11:00:00,whatsapp,Where is my order? It has been days.,open
+T555,9876508940,2026-12-02T18:00:00,whatsapp,"Order still shows shipped, not delivered yet.",closed
+T556,9876505914,2026-12-13T12:00:00,email,Want to confirm delivery slot for my coffee pack.,closed
+T557,9876500865,2026-12-02T00:00:00,whatsapp,Please share my AWB / courier update.,open
+T558,9876502650,2026-12-06T04:00:00,email,Please share my AWB / courier update.,closed
+T559,9876504673,2026-12-14T03:00:00,whatsapp,Want to confirm delivery slot for my coffee pack.,open
+T560,9876500355,2026-12-03T17:00:00,whatsapp,Need urgent delivery update before weekend.,closed
+T561,9876500202,2026-12-05T08:00:00,email,Please share my AWB / courier update.,open
+T562,9876504027,2026-12-12T09:00:00,email,Tracking link hasn't updated since dispatch.,open
+T563,9876507223,2026-12-12T20:00:00,email,Where is my order? It has been days.,closed
+T564,9876503398,2026-12-04T09:00:00,email,Need urgent delivery update before weekend.,open
+T565,9876503908,2026-12-08T15:00:00,whatsapp,Tracking link hasn't updated since dispatch.,closed
+T566,9876502276,2026-12-14T06:00:00,whatsapp,Where is my order? It has been days.,closed
+T567,9876504622,2026-12-09T00:00:00,whatsapp,Tracking link hasn't updated since dispatch.,open
+T568,9876507563,2026-12-03T03:00:00,whatsapp,"Order still shows shipped, not delivered yet.",closed
+T569,9876501630,2026-12-06T11:00:00,whatsapp,Tracking link hasn't updated since dispatch.,open
+T570,9876503704,2026-12-09T08:00:00,whatsapp,Please share my AWB / courier update.,closed
+T571,9876502990,2026-12-11T09:00:00,whatsapp,Please share my AWB / courier update.,closed
+T572,9876506662,2026-12-07T05:00:00,email,Want to confirm delivery slot for my coffee pack.,closed
+T573,9876507937,2026-12-04T02:00:00,email,Need urgent delivery update before weekend.,open
+T574,9876508957,2026-12-08T05:00:00,whatsapp,Want to confirm delivery slot for my coffee pack.,open
+T575,9876504860,2026-11-29T13:00:00,email,Where is my order? It has been days.,open
+T576,9876503908,2026-12-01T17:00:00,whatsapp,Want to confirm delivery slot for my coffee pack.,open
+T577,9876500304,2026-12-07T21:00:00,email,Please share my AWB / courier update.,open
+T578,9876505319,2026-12-12T16:00:00,whatsapp,"Order still shows shipped, not delivered yet.",open
+T579,9876501902,2026-12-08T15:00:00,email,Tracking link hasn't updated since dispatch.,closed
+T580,9876501596,2026-12-13T19:00:00,email,Please share my AWB / courier update.,open
+T581,9876500610,2026-11-30T15:00:00,email,Need urgent delivery update before weekend.,closed
+T582,9876501630,2026-12-13T06:00:00,email,Tracking link hasn't updated since dispatch.,closed
+T583,9876504622,2026-12-11T09:00:00,email,Please share my AWB / courier update.,open
+T584,9876507155,2026-12-02T01:00:00,email,Want to confirm delivery slot for my coffee pack.,open
+T585,9876507019,2026-12-03T01:00:00,email,Tracking link hasn't updated since dispatch.,open
+T586,9876507121,2026-12-12T23:00:00,whatsapp,"Order still shows shipped, not delivered yet.",open
+T587,9876506798,2026-12-12T18:00:00,whatsapp,"Order still shows shipped, not delivered yet.",open
+T588,9876502531,2026-12-03T22:00:00,email,Please share my AWB / courier update.,closed
+T589,9876506611,2026-12-09T05:00:00,email,Need urgent delivery update before weekend.,open
+T590,9876507767,2026-12-09T22:00:00,email,Tracking link hasn't updated since dispatch.,open
+T591,9876509144,2026-12-08T17:00:00,whatsapp,Please share my AWB / courier update.,open
+T592,9876506016,2026-12-03T17:00:00,email,Please share my AWB / courier update.,closed
+T593,9876507648,2026-11-30T23:00:00,whatsapp,Please share my AWB / courier update.,open
+T594,9876504469,2026-12-14T09:00:00,email,Want to confirm delivery slot for my coffee pack.,open
+T595,9876503143,2026-12-10T01:00:00,email,Where is my order? It has been days.,closed
+T596,9876504741,2026-12-02T01:00:00,whatsapp,Need urgent delivery update before weekend.,open
+T597,9876502276,2026-12-02T21:00:00,whatsapp,Please share my AWB / courier update.,open
+T598,9876500253,2026-12-05T08:00:00,whatsapp,Where is my order? It has been days.,open
+T599,9876505251,2026-12-13T01:00:00,email,Tracking link hasn't updated since dispatch.,closed
+T600,9876508532,2026-12-13T05:00:00,email,"Order still shows shipped, not delivered yet.",closed
+T601,9876502021,2026-11-29T13:00:00,email,Where is my order? It has been days.,closed
+T602,9876502548,2026-12-14T02:00:00,email,Want to confirm delivery slot for my coffee pack.,open
+T603,9876507767,2026-12-01T23:00:00,whatsapp,Tracking link hasn't updated since dispatch.,open
+T604,9876503908,2026-12-07T08:00:00,whatsapp,"Order still shows shipped, not delivered yet.",open
+T605,9876507597,2026-11-30T22:00:00,whatsapp,"Order still shows shipped, not delivered yet.",open
+T606,9876505676,2026-12-10T17:00:00,email,Please share my AWB / courier update.,open
+T607,9876504945,2026-12-01T12:00:00,whatsapp,Please share my AWB / courier update.,open
+T608,9876501086,2026-12-09T13:00:00,whatsapp,Want to confirm delivery slot for my coffee pack.,open
+T609,9876506441,2026-12-03T05:00:00,whatsapp,Need urgent delivery update before weekend.,closed
+T610,9876502973,2026-12-11T11:00:00,email,Need urgent delivery update before weekend.,closed
+T611,9876507648,2026-12-07T08:00:00,email,Please share my AWB / courier update.,open
+T612,9876508838,2026-12-06T15:00:00,whatsapp,Tracking link hasn't updated since dispatch.,open
+T613,9876503092,2026-11-30T00:00:00,email,"Order still shows shipped, not delivered yet.",open
+T614,9876505336,2026-12-10T23:00:00,email,Need urgent delivery update before weekend.,open
+T615,9876506152,2026-12-04T02:00:00,whatsapp,Tracking link hasn't updated since dispatch.,closed
+T616,9876503194,2026-11-30T08:00:00,whatsapp,Where is my order? It has been days.,closed
+T617,9876507325,2026-12-07T06:00:00,email,Want to confirm delivery slot for my coffee pack.,open
+T618,9876501307,2026-12-07T00:00:00,whatsapp,Please share my AWB / courier update.,open
+T619,9876505676,2026-12-11T07:00:00,email,"Order still shows shipped, not delivered yet.",open
+T620,9876505098,2026-12-13T21:00:00,whatsapp,Where is my order? It has been days.,open

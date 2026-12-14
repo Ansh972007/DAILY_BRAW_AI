@@ -170,7 +170,7 @@ export const GALLERY_CELLS = [
     angleIndex: 5,
     glow: 'radial-gradient(circle at 50% 50%, rgba(223, 2, 11, 0.5), rgba(5,5,5,0.96) 76%)',
     accentBorder: 'rgba(223, 2, 11, 0.42)',
-    description: 'Rear-right profile bathed in bold Coffee Rise crimson ambient light.',
+    description: 'Rear-right profile bathed in bold Daily Brew crimson ambient light.',
   },
   {
     type: 'product',
@@ -213,27 +213,27 @@ export const GALLERY_CELLS = [
 
 export const TESTIMONIALS = [
   {
-    quote: '"Coffee Rise is my daily ritual now! The iced black pour is unbelievably smooth."',
-    author: 'John D',
-    initials: 'JD',
+    quote: '"Daily Brew Classic Cold Brew is my daily ritual now! Zero bitterness and zero added sugar."',
+    author: 'Asha R',
+    initials: 'AR',
     accent: '#DF020B',
   },
   {
-    quote: '"I\'m thrilled to start every morning with this cup. The energy and aroma are phenomenal."',
-    author: 'Sarah M',
-    initials: 'SM',
+    quote: '"I\'m thrilled to start every morning with Daily Brew. Clean 150 mg caffeine lift every day."',
+    author: 'Rohit K',
+    initials: 'RK',
     accent: '#F97316',
   },
   {
-    quote: '"Coffee Rise has exceeded my expectations. Pure black roast with zero bitterness!"',
-    author: 'Emily R',
-    initials: 'ER',
+    quote: '"Daily Brew Roasted Beans have exceeded my expectations. Smooth, bold Arabica every brew!"',
+    author: 'Meera S',
+    initials: 'MS',
     accent: '#D9D9D9',
   },
   {
-    quote: '"That matte black cup and white base look iconic on my desk every single morning."',
-    author: 'Alex P',
-    initials: 'AP',
+    quote: '"Super fast Delhivery dispatch and the 200 ml cold brew bottles fit right in my fridge door."',
+    author: 'Kavya J',
+    initials: 'KJ',
     accent: '#38BDF8',
   },
 ];

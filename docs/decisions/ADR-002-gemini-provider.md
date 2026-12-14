@@ -1,7 +1,7 @@
 # ADR-002 — Gemini Flash-Lite as default LLM
 
 - **Date:** 2026-12-14
-- **Status:** Accepted (pending live model-ID confirmation in Phase 1)
+- **Status:** Accepted (confirmed `gemini-3.5-flash-lite` live on 2026-12-14)
 
 ## Context
 

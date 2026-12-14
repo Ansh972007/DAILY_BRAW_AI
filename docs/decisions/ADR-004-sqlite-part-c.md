@@ -1,31 +1,28 @@
-# ADR-004 — SQLite for the order support tool
+# ADR-004 — PostgreSQL (superseding SQLite for Part C & Production Store)
 
 - **Date:** 2026-12-14
-- **Status:** Accepted
+- **Status:** Superseded by Owner Decision (PostgreSQL selected over SQLite)
 
 ## Context
 
-Part C starts from CSV. The PDF asks how search would work at 1 lakh orders and marks SQLite as a bonus.
+Phase 0 initially selected SQLite for Part C (`ADR-004`), expecting single-user local assignment usage. However, the project owner plans multi-user concurrent API traffic (assistant + order support + chat history + store data) and wants PostgreSQL from Step 1 to avoid SQLite single-writer lock contention and schema migration later.
 
 ## Options considered
 
-1. Pandas/CSV linear scan
-2. SQLite with indexes
-3. PostgreSQL
+1. SQLite with WAL mode locally, migrate to PostgreSQL at deployment
+2. PostgreSQL directly from Step 1 via `psycopg` + `psycopg_pool` + `DATABASE_URL`
 
 ## Decision
 
-Option 2. Keep CSV as the seed/export.
+Option 2 (Owner Override, 2026-12-14).
 
 ## Reasoning
 
-CSV scan is enough for 1,000 rows but makes the 1-lakh answer weak. SQLite is zero-ops on Windows and matches the bonus. PostgreSQL is extra operations for no assignment benefit.
-
-## Trade-offs
-
-- Need a load script from CSV to SQLite.
-- Concurrent writers are not a goal.
+- Eliminates single-writer database lock contention under concurrent multi-user FastAPI threads.
+- Supports partial indexes, `TIMESTAMPTZ`, `BIGSERIAL`, and production connection pooling (`psycopg_pool`) without rewriting SQL later.
+- Pairs cleanly with Redis hot-read caching (`backend/cache.py`).
 
 ## Consequences
 
-Indexes documented in `docs/DATABASE.md`. Generated `.sqlite` files are gitignored; generators are committed.
+- `psycopg[binary]` and `psycopg-pool` replace stdlib `sqlite3` in `backend/db.py`.
+- `.env` defines `DATABASE_URL` pointing to local PostgreSQL (`localhost:5432`) during dev and containerized PostgreSQL at deployment time.

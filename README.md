@@ -6,54 +6,96 @@ Assignment source: [docs/assignment/Tech-Intern-Take-home-Assignment.pdf](docs/a
 
 ## Current status
 
-**Phase 1 (`in_progress`, local `.venv` without Docker):** Brew Buddy baseline (`baseline.py`, `backend/llm.py`, 18 `kb/` entries, 15 frozen questions in `eval/`, and unit tests) is implemented. Live Gemini eval (`results_baseline.json`) is waiting for `GEMINI_API_KEY` in `.env`. A customer landing UI is also staged in `UI/`.
+**Phase 3 complete (local `.venv` + local PostgreSQL 17, without Docker):** Built Part C Order Support (`1,000` orders + `120` tickets in PostgreSQL, FastAPI + HTML console, search by phone/order ID/AWB, newest-first, editable replies, >7-day & multi-open-ticket flags) AND the production assistant backend (Key Shelf timeout/quota failover, Store SQL vs KB RAG vs History RAG differentiation, and Redis-ready `CacheBackend`).
 
 | Phase | What | Status |
 | --- | --- | --- |
 | 0 | Research, architecture, agent docs, git | Done (`fbb1173` on `main`) |
-| 1 | Brew Buddy baseline + eval | In progress (unit tests pass; awaiting `.env` key for live eval) |
-| 2 | BM25 optimization + comparison | Not started |
-| 3 | Order support tool | Not started |
-| 4 | Tests, README 5-minute run, demo | Not started |
+| 1 | Brew Buddy baseline + eval | Done (15-question baseline measured on `gemini-3.5-flash-lite`) |
+| 2 | BM25 optimization + comparison | Done (-79.4% input tokens, -60.5% est. cost, 15/15 good) |
+| 3 | Order support tool (PostgreSQL) + Assistant backend (Key Shelf, History RAG, Redis-ready cache) | Done (20 pytest tests passing including live Postgres) |
+| 4 | Final polish, Loom checklist, Docker deploy packaging | Not started (next) |
 
-## How to run (under 5 minutes) — local `.venv` (no Docker during dev)
+## How to run (under 5 minutes) — local `.venv` + PostgreSQL 17 (no Docker during dev)
 
-1. Ensure Python 3.14 and create/activate `.venv`:
+1. Ensure Python 3.14 and activate `.venv`:
    ```powershell
    python -m venv .venv
    .\.venv\Scripts\Activate.ps1
    pip install -r requirements.txt
    ```
-2. Copy `.env.example` to `.env` and set `GEMINI_API_KEY` (default model: `gemini-2.5-flash-lite`).
-3. Run unit tests (no API key required):
+2. Copy `.env.example` to `.env`, set `GEMINI_API_KEY`, and confirm `DATABASE_URL` (`postgresql://postgres:postgres@localhost:5432/daily_brew`).
+3. Start local PostgreSQL 17 (installed under `C:\Users\anshv\pgsql`, no Docker):
+   ```powershell
+   .\scripts\start_postgres.ps1
+   ```
+4. Generate/seed CSVs and load PostgreSQL:
+   ```powershell
+   python scripts/generate_data.py
+   python scripts/seed_postgres.py
+   ```
+5. Run tests (includes live PostgreSQL integration tests when Postgres is running):
    ```powershell
    pytest -v
    ```
-4. Run the Brew Buddy baseline eval (writes `results_baseline.json`):
+6. Start the FastAPI Order Support & Brew Buddy console:
+   ```powershell
+   uvicorn backend.app:app --reload --port 8000
+   ```
+   Open `http://127.0.0.1:8000` in your browser.
+7. Optional CLI Part B eval & comparison:
    ```powershell
    python baseline.py
+   python optimized.py
+   python scripts/compare_eval.py
    ```
+8. **Customer Storefront (`UI/`) & Email OTP Auth (`EMAIL_AUTH_ENABLED=true`):**
+   - Configure SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM_EMAIL`, `OTP_PEPPER`, `EMAIL_AUTH_ENABLED=true`) in `.env` (see [docs/features/EMAIL_AUTH.md](docs/features/EMAIL_AUTH.md) and [docs/security/EMAIL_AUTH_SECURITY.md](docs/security/EMAIL_AUTH_SECURITY.md)).
+   - Run the Vite frontend alongside FastAPI (`uvicorn backend.app:app --reload --port 8000`):
+     ```powershell
+     cd UI
+     npm run dev
+     ```
+   - Controlled live SMTP check (never runs automatically; verifies TLS login first and asks `YES` confirmation before sending 1 test OTP email):
+     ```powershell
+     python scripts/test_smtp_live.py
+     ```
 
-See [AGENTS.md](AGENTS.md), [GOALS.md](GOALS.md), and [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+See [AGENTS.md](AGENTS.md), [GOALS.md](GOALS.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and [docs/DATABASE.md](docs/DATABASE.md).
+
+## Scaling Part C Search to 1 Lakh (100,000) Orders
+
+Yes—search stays fast at 100,000+ orders because **PostgreSQL** avoids full CSV/table scans and resolves every lookup via B-tree indexes (`O(log N)`):
+
+- `order_id` is the `PRIMARY KEY` (B-tree index), so `DB10231` resolves in ~3–4 index hops.
+- `customer_phone` uses a composite B-tree index `(customer_phone, created_at DESC)`, returning all of that customer's orders already ordered newest-first without sorting 100,000 rows.
+- `awb` uses a partial B-tree index (`WHERE awb <> ''`), keeping unshipped `packed` rows out of the index.
+- Hot product catalog and repeat order/session lookups sit behind `CacheBackend` (`backend/cache.py`: Redis when `REDIS_URL` is configured in production/Docker; in-memory TTL cache locally).
 
 ## Results (Part B)
 
-Not measured yet. The comparison table will use a **frozen** 15-question set:
+Measured on the **frozen** 15-question set (`eval/questions.txt`) using `gemini-3.5-flash-lite` on 2026-12-14:
 
 | Version | Avg input tokens | Avg output tokens | Est. cost per 1,000 questions (₹) | Avg latency (s) | Good answers (out of 15) |
 | --- | --- | --- | --- | --- | --- |
-| Baseline | — | — | — | — | — |
-| Optimized | — | — | — | — | — |
+| Baseline (`baseline.py`) | 1,338.40 | 40.13 | ₹46.36 (₹0.00 actual on Free tier) | 0.81 | 15 / 15 |
+| Optimized (`optimized.py`, BM25 top-3) | 276.07 | 46.13 | ₹18.31 (₹0.00 actual on Free tier) | 0.64 | 15 / 15 |
 
-Cost formula (to be applied to **actual** token totals):
+**Why BM25 top-3 retrieval:** Sending all 18 KB entries every call wastes input tokens on unrelated topics (`1,338.40` input tokens/question). In-memory Okapi BM25 (`rank-bm25`) with lightweight query-side Hinglish/domain synonyms (`backend/retriever.py`) and a medical-keyword safety gate (`kb-003`) cuts average input tokens by **79.4%** (`1,338.40 → 276.07`), drops estimated paid-tier cost by **60.5%** (`₹46.36 → ₹18.31` per 1,000 questions), and lowers latency (`0.81s → 0.64s`) while keeping **15/15** quality—without modifying `kb-001`–`kb-005` or needing embeddings/vector DBs.
+
+Cost formula applied to **actual** provider-reported token averages (`gemini-3.5-flash-lite` published paid-tier pricing as of 2026-12-14: `$0.30 / 1M` input tokens, `$2.50 / 1M` output tokens including thinking tokens; `USD_INR = 92.38`):
 
 ```text
-cost_per_question_usd = (avg_input / 1e6) * input_price_per_1M
-                      + (avg_output / 1e6) * output_price_per_1M
-cost_per_1000_inr     = cost_per_question_usd * 1000 * USD_INR
+cost_per_question_usd = (avg_input / 1e6) * 0.30
+                      + (avg_output / 1e6) * 2.50
+cost_per_1000_inr     = cost_per_question_usd * 1000 * 92.38
 ```
 
-If evals run on Gemini **free tier**, actual spend may be ₹0. The table will still show the paid-tier equivalent using prices published on the Gemini pricing page at eval time, and will label both numbers.
+Actual spend on the Google AI Studio **Free tier** was ₹0.00; the paid-tier equivalent is reported alongside it for fair comparison. Scored against `eval/expected.md` on 2026-12-14 (note: on Q2, both versions answered "within 7 days" without repeating `2–6°C` since the question already asked about the fridge).
+
+### Multi-country bonus (Dubai / AED without copy-pasting KB)
+
+See [config/regions.json](config/regions.json). Product brewing, storage, caffeine, and health-safety KB entries stay shared in one canonical KB, while country-specific values (currency `INR` vs `AED`, prices, delivery SLAs, COD/shipping fees, promo codes, and supported languages `["en", "ar"]`) live in a small per-region config overlay keyed by region code (`IN` / `AE`). At request time, the selected region's parameters are injected into the prompt header and responses are localized without duplicating the KB.
 
 ## What we would do with another week
 

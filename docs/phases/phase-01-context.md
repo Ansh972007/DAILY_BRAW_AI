@@ -5,19 +5,31 @@ Verify files directly in the repo; do not assume prior claims without checking.
 ## Current project state (2026-12-14)
 
 - Branch `main` (`fbb1173`): Phase 0 docs, no-Docker local dev decision, and owner-added `UI/` folder.
-- Branch `phase-1-baseline`: Phase 1 Brew Buddy baseline implemented and unit-tested locally in `.venv` (Python 3.14.2, no Docker).
-- **Pending for Phase 1 completion:** `.env` with `GEMINI_API_KEY` and running `baseline.py` to generate real `results_baseline.json` metrics. Also awaiting GitHub remote URL to `git push`.
+- Branch `phase-1-baseline`: Phase 1 Brew Buddy baseline complete (`done`), including live 15-question evaluation on `gemini-3.5-flash-lite` (Free tier) and passing unit tests.
+- `.env` and `results_baseline.json` exist locally and are gitignored.
 
-## Completed in Phase 1 so far
+## Completed in Phase 1
 
-- Confirmed `gemini-2.5-flash-lite` pricing/availability ($0.10 / 1M input, $0.40 / 1M output, Free tier available) and `google-genai==3.9.0` usage metadata fields (`prompt_token_count`, `candidates_token_count`, `thoughts_token_count`).
-- Created `.venv`, installed and pinned `requirements.txt`.
-- Populated `kb/kb-001.txt` … `kb/kb-018.txt` (5 verbatim PDF entries + 13 extras; removed `kb/README.md` so `glob.glob("kb/*")` in starter `baseline.py` only reads KB files).
-- Created `backend/llm.py` (`call_llm(system, user)`) and `baseline.py` (faithful to PDF starter, UTF-8 safe JSON output).
-- Froze 15 questions in `eval/questions.txt` and one-line expected criteria in `eval/expected.md`.
-- Added unit tests in `tests/test_phase1_baseline.py` (6 passing with mocked Gemini client).
+- Verified owner's Google AI Studio key in gitignored `.env`.
+- Caught `gemini-2.5-flash-lite` `404 NOT_FOUND` on new keys during single-call smoke test; switched default to `gemini-3.5-flash-lite` (`$0.30/1M` input, `$2.50/1M` output paid-tier; Free tier ₹0) and logged the real event in `AI_NOTES.md`.
+- Executed `.\.venv\Scripts\python.exe baseline.py` across all 15 frozen questions (`eval/questions.txt`), saving `results_baseline.json`:
+  - Avg input tokens: `1,338.40`
+  - Avg output tokens: `40.13`
+  - Avg latency: `0.81s`
+  - Est. paid-tier cost / 1,000 questions: `₹46.36` (`USD_INR = 92.38`); actual Free-tier spend: `₹0.00`
+  - Good answers: `15 / 15` (scored against `eval/expected.md`)
+- Updated `README.md`, `PLANS.md`, `AI_NOTES.md`, `docs/BUILD_LOG.md`, and `docs/decisions/ADR-002-gemini-provider.md`.
+- Unit tests (`.\.venv\Scripts\python.exe -m pytest -v`) pass (`6 passed`).
 
-## Blockers / Pending human input
+## Next recommended task
 
-1. **GitHub remote URL:** `gh` CLI is not installed and no git remote is configured (`git remote -v` is empty). Provide the repository URL to push `main` and `phase-1-baseline`.
-2. **`GEMINI_API_KEY` in `.env`:** Required to execute `.\.venv\Scripts\python.exe baseline.py` and record real `results_baseline.json` tokens, latency, and hand-scored quality (`good/15`).
+**Phase 2 — Brew Buddy optimization**, only after owner approval:
+
+1. Implement BM25 (`rank-bm25`) top-2/3 KB retrieval in a separate optimized module (keeping `baseline.py` untouched).
+2. Run the exact same 15 questions in `eval/questions.txt` and write `results_optimized.json`.
+3. Fill the `Optimized` row in `README.md` and compare tokens, latency, cost/1,000, and quality (`good/15`).
+
+## Pending human approval
+
+- Commit updated Phase 1 docs/results changes on `phase-1-baseline` (and push once GitHub remote URL is provided)
+- Approval to begin Phase 2 (BM25 optimization)

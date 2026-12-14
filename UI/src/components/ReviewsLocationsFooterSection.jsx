@@ -17,7 +17,7 @@ export default function ReviewsLocationsFooterSection({ onInspect }) {
   const [copiedEmail, setCopiedEmail] = useState(false);
 
   const handleCopyEmail = () => {
-    navigator.clipboard?.writeText('hello@coffeerise.com').catch(() => {});
+    navigator.clipboard?.writeText('support@dailybrew.in').catch(() => {});
     setCopiedEmail(true);
     setTimeout(() => setCopiedEmail(false), 2000);
   };
@@ -206,9 +206,9 @@ export default function ReviewsLocationsFooterSection({ onInspect }) {
         >
           <div className="col-span-2 sm:col-span-3 lg:col-span-1 space-y-3">
             <div className="font-condensed uppercase text-3xl text-white inline-block border-b-2 border-[#DF020B] pb-1">
-              COFFEE RISE
+              DAILY BREW
             </div>
-            <p className="text-xs text-[#D9D9D9]/60">Coffee Worth Slowing Down For.</p>
+            <p className="text-xs text-[#D9D9D9]/60">Cold Brew, Beans &amp; Instant Craft.</p>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-white/10 text-[10px] uppercase tracking-wider text-white/80">
               <span className="relative flex h-2 w-2">
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
@@ -237,8 +237,8 @@ export default function ReviewsLocationsFooterSection({ onInspect }) {
               Explore
             </div>
             <ul className="space-y-2 text-xs text-[#D9D9D9]/75">
-              <li><a href="#favorites" className="inline-flex items-center gap-1 hover:text-white hover:translate-x-1 transition-all">House Black</a></li>
-              <li><a href="#beans" className="inline-flex items-center gap-1 hover:text-white hover:translate-x-1 transition-all">Coferium 1 KG</a></li>
+              <li><a href="#favorites" className="inline-flex items-center gap-1 hover:text-white hover:translate-x-1 transition-all">Classic Cold Brew</a></li>
+              <li><a href="#beans" className="inline-flex items-center gap-1 hover:text-white hover:translate-x-1 transition-all">Roasted Beans 250g</a></li>
               <li><a href="#experience" className="inline-flex items-center gap-1 hover:text-white hover:translate-x-1 transition-all">Our Story</a></li>
               <li><a href="#menu" className="inline-flex items-center gap-1 hover:text-white hover:translate-x-1 transition-all">Iced Reserve</a></li>
             </ul>
@@ -265,7 +265,7 @@ export default function ReviewsLocationsFooterSection({ onInspect }) {
                 onClick={handleCopyEmail}
                 className="group inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 hover:border-white/25 text-white/85 transition-all"
               >
-                <span className="font-mono text-[11px]">hello@coffeerise.com</span>
+                <span className="font-mono text-[11px]">support@dailybrew.in</span>
                 <AnimatePresence mode="wait">
                   {copiedEmail ? (
                     <motion.span
@@ -295,8 +295,8 @@ export default function ReviewsLocationsFooterSection({ onInspect }) {
         </motion.div>
 
         <div className="relative z-10 max-w-[1380px] mx-auto py-5 flex flex-wrap items-center justify-between gap-4 text-[11px] text-[#D9D9D9]/45">
-          <span>© 2026 Coffee Rise. All rights reserved.</span>
-          <span>Pure Black Morning Craft</span>
+          <span>© 2026 Daily Brew. All rights reserved.</span>
+          <span>100% Arabica · Zero Added Sugar</span>
         </div>
 
         {/* Giant COVA-Style Kinetic "DRINK BLACK" Display Wordmark Overlapped by User's Cup Object */}

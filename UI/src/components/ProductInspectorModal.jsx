@@ -100,7 +100,7 @@ export default function ProductInspectorModal({ initialPayload, onClose, onAddTo
           <motion.div
             role="dialog"
             aria-modal="true"
-            aria-label="Coffee Rise Vessel Inspector"
+            aria-label="Daily Brew Vessel Inspector"
             initial={{ scale: 0.94, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{ scale: 0.94, opacity: 0 }}
@@ -115,7 +115,7 @@ export default function ProductInspectorModal({ initialPayload, onClose, onAddTo
                   NO-BG 3D
                 </span>
                 <h3 className="font-condensed uppercase text-2xl text-white tracking-wide">
-                  {mode === 'collection' ? activeCollection.title : 'COFFEE RISE VESSEL INSPECTOR'}
+                  {mode === 'collection' ? activeCollection.title : 'DAILY BREW VESSEL INSPECTOR'}
                 </h3>
               </div>
               <button
@@ -172,7 +172,7 @@ export default function ProductInspectorModal({ initialPayload, onClose, onAddTo
                 <>
                   <img
                     src={ALL_ANGLE_CUTOUTS[angleIdx]}
-                    alt="Coffee Rise 360 cup angle"
+                    alt="Daily Brew 360 cup angle"
                     draggable={false}
                     className="relative z-10 h-64 sm:h-80 w-auto object-contain drop-shadow-[0_28px_50px_rgba(0,0,0,0.95)] cursor-grab active:cursor-grabbing"
                   />

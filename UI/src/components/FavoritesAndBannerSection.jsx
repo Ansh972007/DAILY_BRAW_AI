@@ -3,6 +3,7 @@ import { COLLECTION_CUPS } from '../data/covaCoffeeData';
 import FluidShaderBackground from './FluidShaderBackground';
 import SectionBackdropFX from './SectionBackdropFX';
 import AlphaVideo360Player from './AlphaVideo360Player';
+import AddToCartControl from './AddToCartControl';
 import {
   BlurRevealText,
   CovaPillButton,
@@ -20,7 +21,7 @@ const CUP_FILTERS = [
   { id: 'iced', label: 'ICED CRYSTAL' },
 ];
 
-export default function FavoritesAndBannerSection({ onInspect, onAddToCart }) {
+export default function FavoritesAndBannerSection({ onInspect, onAddToCart, cartItems = [], onUpdateQty }) {
   const [activeFilter, setActiveFilter] = useState('all');
   const marqueePhrase = 'BREW BETTER · DRINK BLACK · MORNING ENERGY · ZERO COMPROMISE · ';
   const filteredCups =
@@ -98,7 +99,6 @@ export default function FavoritesAndBannerSection({ onInspect, onAddToCart }) {
                   >
                     {item.badge}
                   </span>
-                  <span className="text-[11px] text-[#E6B84D]/85 font-mono">360° VIEW</span>
                 </div>
 
                 <div className="relative z-10 h-64 sm:h-72 my-4 flex items-center justify-center">
@@ -120,35 +120,24 @@ export default function FavoritesAndBannerSection({ onInspect, onAddToCart }) {
                     {item.title}
                   </h3>
                   <p className="mt-1 text-xs text-[#D9D9D9]/65">{item.notes}</p>
-                  <div className="mt-5 pt-4 border-t border-white/[0.07] flex items-center justify-between gap-2">
+                  <div className="mt-5 pt-4 border-t border-white/[0.07] flex items-center justify-between gap-3">
                     <span className="font-condensed text-2xl sm:text-3xl text-white">
                       {item.price}
                     </span>
-                    <div className="flex items-center gap-1.5">
-                      {onAddToCart && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onAddToCart({
-                              id: item.id,
-                              variantKey: `${item.id}::350ml`,
-                              title: item.title,
-                              subtitle: `350ml · ${item.notes}`,
-                              priceValue: item.priceValue,
-                              image: item.image,
-                            });
-                          }}
-                          className="px-3 py-2 rounded-full bg-white/[0.07] hover:bg-[#E6B84D] hover:text-[#050507] border border-white/15 text-[10px] font-bold uppercase tracking-wider text-white transition-colors"
-                        >
-                          + ADD
-                        </button>
-                      )}
-                      <CovaPillButton
-                        label={item.cta}
-                        variant={item.badgeColor === '#E6B84D' ? 'gold' : 'crimson'}
-                      />
-                    </div>
+                    <AddToCartControl
+                      item={{
+                        id: item.id,
+                        variantKey: `${item.id}::350ml`,
+                        title: item.title,
+                        subtitle: `350ml · ${item.notes}`,
+                        priceValue: item.priceValue,
+                        image: item.image,
+                      }}
+                      cartItems={cartItems}
+                      onAddToCart={onAddToCart}
+                      onUpdateQty={onUpdateQty}
+                      variant={item.badgeColor === '#E6B84D' ? 'gold' : 'crimson'}
+                    />
                   </div>
                 </div>
               </TiltSpotlightCard>
@@ -191,7 +180,7 @@ export default function FavoritesAndBannerSection({ onInspect, onAddToCart }) {
               playbackRate={1.0}
               className="relative z-10 h-[370px] w-[208px] sm:h-[480px] sm:w-[270px] drop-shadow-[0_38px_65px_rgba(0,0,0,0.95)]"
               onCupClick={() => onInspect && onInspect({ mode: 'morph' })}
-              alt="Spiraling roasted coffee beans forming a black Starbucks cup"
+              alt="Spiraling roasted coffee beans forming a Daily Brew black vessel"
             />
           </div>
         </div>

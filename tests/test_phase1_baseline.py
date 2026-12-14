@@ -91,7 +91,7 @@ def test_call_llm_extracts_provider_usage() -> None:
         "system prompt",
         "user question",
         client=fake_client,
-        model="gemini-2.5-flash-lite",
+        model="gemini-3.5-flash-lite",
     )
 
     assert text == "Keep refrigerated at 2–6°C."
@@ -129,7 +129,7 @@ def test_call_llm_retries_transient_rate_limit(monkeypatch: pytest.MonkeyPatch) 
     fake_client.models.generate_content.side_effect = [rate_limit_exc, ok_response]
 
     text, tok_in, tok_out = llm.call_llm(
-        "sys", "usr", client=fake_client, model="gemini-2.5-flash-lite", backoff_seconds=0.01
+        "sys", "usr", client=fake_client, model="gemini-3.5-flash-lite", backoff_seconds=0.01
     )
     assert text == "Recovered answer"
     assert tok_in == 100

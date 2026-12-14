@@ -1,11 +1,22 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, Search, ShoppingBag } from 'lucide-react';
+import { Menu, X, Search, ShoppingBag, User, LogOut, Bot, Package } from 'lucide-react';
 import { NAV_LINKS } from '../data/covaCoffeeData';
 import { CovaPillButton } from './MotionPrimitives';
 import { formatINR } from './OrderBagDrawer';
 
-export default function FloatingPillNavbar({ onOpenInspector, cartCount = 0, cartSubtotal = 0, onOpenBag }) {
+export default function FloatingPillNavbar({
+  onOpenInspector,
+  cartCount = 0,
+  cartSubtotal = 0,
+  onOpenBag,
+  onOpenLogin,
+  onOpenProfile,
+  onOpenOrders,
+  onOpenChat,
+  currentUser = null,
+  onLogout,
+}) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [hoveredNav, setHoveredNav] = useState(null);
 
@@ -42,7 +53,7 @@ export default function FloatingPillNavbar({ onOpenInspector, cartCount = 0, car
             <span className="w-2 h-2 rounded-full bg-[#DF020B] shadow-[0_0_12px_#DF020B] group-hover:scale-125 transition-transform" />
           </span>
           <span className="inline-flex">
-            {'COFFEE'.split('').map((ch, idx) => (
+            {'DAILY'.split('').map((ch, idx) => (
               <motion.span
                 key={`b-${idx}`}
                 initial={{ y: -8, opacity: 0 }}
@@ -60,7 +71,7 @@ export default function FloatingPillNavbar({ onOpenInspector, cartCount = 0, car
             transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
             className="text-[#DF020B]"
           >
-            RISE
+            BREW
           </motion.span>
         </a>
 
@@ -114,13 +125,90 @@ export default function FloatingPillNavbar({ onOpenInspector, cartCount = 0, car
 
           <button
             type="button"
+            onClick={() => onOpenChat && onOpenChat()}
+            aria-label="Open Brew Buddy AI Chatbot"
+            className="inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 rounded-full bg-[#E6B84D]/15 hover:bg-[#E6B84D]/25 border border-[#E6B84D]/45 text-[11px] font-semibold text-[#E6B84D] transition-colors"
+            title="Ask Brew Buddy AI (RAG + Orders)"
+          >
+            <Bot className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">BREW BUDDY</span>
+            <span className="sm:hidden">AI</span>
+          </button>
+
+          <motion.button
+            type="button"
             onClick={() => onOpenBag && onOpenBag()}
             aria-label="Open order bag"
+            whileTap={{ scale: 0.94 }}
             className="inline-flex items-center gap-2 px-3 sm:px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-[11px] font-semibold text-white transition-colors"
           >
             <ShoppingBag className="w-3.5 h-3.5 text-[#E6B84D]" />
-            <span>{cartCount > 0 ? `${cartCount} · ${formatINR(cartSubtotal)}` : 'BAG'}</span>
-          </button>
+            <motion.span
+              key={cartCount}
+              initial={{ scale: 1.22, color: '#E6B84D' }}
+              animate={{ scale: 1, color: '#FFFFFF' }}
+              transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+              className="tabular-nums"
+            >
+              {cartCount > 0 ? `${cartCount} · ${formatINR(cartSubtotal)}` : 'BAG'}
+            </motion.span>
+          </motion.button>
+
+          {currentUser ? (
+            <div className="inline-flex items-center gap-1 pl-2.5 sm:pl-3 pr-1.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/45 text-[11px] font-semibold text-white">
+              <button
+                type="button"
+                onClick={() => onOpenProfile && onOpenProfile()}
+                className="inline-flex items-center gap-1.5 hover:text-[#E6B84D] transition-colors"
+                title="Logged in — open User Info"
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#10B981]" />
+                <span className="hidden md:inline text-[10px] uppercase tracking-wider text-emerald-300 font-bold">
+                  Logged In ·
+                </span>
+                <span className="max-w-[82px] sm:max-w-[115px] truncate text-[#E6B84D]">
+                  {currentUser.full_name || currentUser.email}
+                </span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenOrders && onOpenOrders()}
+                title="Order History"
+                aria-label="Order History"
+                className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[10px] uppercase text-white transition-colors"
+              >
+                <Package className="w-3 h-3 text-[#E6B84D]" />
+                <span>Orders</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onLogout && onLogout()}
+                aria-label="Sign out"
+                title="Sign out"
+                className="p-1 rounded-full hover:bg-white/10 text-white/80 hover:text-white transition-colors"
+              >
+                <LogOut className="w-3 h-3" />
+              </button>
+            </div>
+          ) : (
+            <div className="hidden sm:inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => onOpenLogin && onOpenLogin('login')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/20 hover:border-[#E6B84D]/60 text-[11px] font-semibold uppercase tracking-wider text-white transition-colors"
+              >
+                <User className="w-3.5 h-3.5 text-[#E6B84D]" />
+                <span>LOG IN</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenLogin && onOpenLogin('signup')}
+                className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#E6B84D]/15 hover:bg-[#E6B84D]/25 border border-[#E6B84D]/45 text-[11px] font-semibold uppercase tracking-wider text-[#E6B84D] transition-colors"
+              >
+                <span>SIGN UP</span>
+              </button>
+            </div>
+          )}
 
           <CovaPillButton
             label="ORDER ONLINE"
@@ -164,6 +252,79 @@ export default function FloatingPillNavbar({ onOpenInspector, cartCount = 0, car
                 )}
               </a>
             ))}
+            {currentUser ? (
+              <div className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      onOpenProfile && onOpenProfile();
+                    }}
+                    className="py-2 px-3 rounded-xl text-xs font-semibold text-[#E6B84D] bg-[#E6B84D]/10 border border-[#E6B84D]/30 flex items-center justify-center gap-1.5"
+                  >
+                    <User className="w-3.5 h-3.5" />
+                    <span>User Info</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileOpen(false);
+                      onOpenOrders && onOpenOrders();
+                    }}
+                    className="py-2 px-3 rounded-xl text-xs font-semibold text-white bg-white/[0.06] border border-white/15 flex items-center justify-center gap-1.5"
+                  >
+                    <Package className="w-3.5 h-3.5 text-[#E6B84D]" />
+                    <span>Order History</span>
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onLogout && onLogout();
+                  }}
+                  className="w-full py-2 px-3 rounded-xl text-xs uppercase font-semibold text-white bg-[#DF020B]/20 border border-[#DF020B]/40"
+                >
+                  Log Out ({currentUser.email})
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenLogin && onOpenLogin('login');
+                  }}
+                  className="py-2 px-3 rounded-xl text-xs font-semibold uppercase text-white bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 flex items-center justify-center gap-1.5"
+                >
+                  <User className="w-3.5 h-3.5 text-[#E6B84D]" />
+                  <span>Log In</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    onOpenLogin && onOpenLogin('signup');
+                  }}
+                  className="py-2 px-3 rounded-xl text-xs font-semibold uppercase text-[#E6B84D] bg-[#E6B84D]/15 border border-[#E6B84D]/35"
+                >
+                  Sign Up
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setMobileOpen(false);
+                onOpenChat && onOpenChat();
+              }}
+              className="py-2 px-3 rounded-xl text-xs font-semibold text-[#E6B84D] bg-[#E6B84D]/12 border border-[#E6B84D]/35 flex items-center justify-between"
+            >
+              <span>Ask Brew Buddy AI</span>
+              <Bot className="w-4 h-4" />
+            </button>
             <CovaPillButton
               label={cartCount > 0 ? `OPEN BAG (${cartCount} · ${formatINR(cartSubtotal)})` : 'ORDER ONLINE'}
               variant="crimson"

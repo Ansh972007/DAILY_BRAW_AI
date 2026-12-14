@@ -1,0 +1,42 @@
+{
+  "default_region": "IN",
+  "shared_kb_topics": ["brewing", "storage", "caffeine", "health-safety", "ingredients"],
+  "regions": {
+    "IN": {
+      "country": "India",
+      "currency": "INR",
+      "currency_symbol": "₹",
+      "languages": ["en", "hi-Latn"],
+      "shipping_dispatch_days": "1-2 business days",
+      "shipping_delivery_days": "3-7 business days",
+      "free_shipping_threshold": 499,
+      "standard_shipping_fee": 49,
+      "cod_fee": 30,
+      "promo_code": "BREW15",
+      "prices": {
+        "classic_cold_brew_6pk": {"price": 540, "mrp": 600},
+        "hazelnut_cold_brew_6pk": {"price": 570, "mrp": 630},
+        "roasted_beans_250g": {"price": 399},
+        "instant_coffee": {"price": 249}
+      }
+    },
+    "AE": {
+      "country": "United Arab Emirates (Dubai launch example)",
+      "currency": "AED",
+      "currency_symbol": "AED ",
+      "languages": ["en", "ar"],
+      "shipping_dispatch_days": "1 business day",
+      "shipping_delivery_days": "1-3 business days across Dubai & UAE",
+      "free_shipping_threshold": 100,
+      "standard_shipping_fee": 15,
+      "cod_fee": 10,
+      "promo_code": "DUBAI15",
+      "prices": {
+        "classic_cold_brew_6pk": {"price": 45, "mrp": 52},
+        "hazelnut_cold_brew_6pk": {"price": 48, "mrp": 55},
+        "roasted_beans_250g": {"price": 35},
+        "instant_coffee": {"price": 22}
+      }
+    }
+  }
+}

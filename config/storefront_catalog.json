@@ -1,0 +1,30 @@
+{
+  "cup_collection_editions": [
+    {"id": "house-black", "title": "Classic Cold Brew 6-Pack (House Black Vessel)", "category": "ceramic", "price_inr": 540, "notes": "100% Arabica / 0g Sugar / 150 mg Caffeine"},
+    {"id": "kofee-smoke", "title": "Hazelnut Cold Brew 6-Pack (Kofee Smoke Edition)", "category": "ceramic", "price_inr": 570, "notes": "Natural Hazelnut Aroma / Nut-Free / 0g Sugar"},
+    {"id": "cyan-bean", "title": "Roasted Arabica Beans 250g (Cyan Edition)", "category": "ceramic", "price_inr": 399, "notes": "Medium-Dark Roast / Whole, Coarse or Fine Grind"},
+    {"id": "chois-botanical", "title": "Daily Brew Instant Coffee (Chois Botanical Vessel)", "category": "botanical", "price_inr": 249, "notes": "60 mg Caffeine / Hot Water or Chilled Milk"},
+    {"id": "vietnam-ink", "title": "Morning Ritual Combo (Vietnam Ink Vessel)", "category": "botanical", "price_inr": 899, "notes": "Classic Cold Brew 6-Pack + Roasted Beans 250g"},
+    {"id": "iced-noir", "title": "Iced Black Starter 4-Pack (Iced Noir Crystal)", "category": "iced", "price_inr": 399, "notes": "12–16 Hr Cold Steep / Chilled Ready-to-Drink"},
+    {"id": "floral-blue", "title": "Arabica Filter Grind 250g (Floral Blue Pour-Over)", "category": "botanical", "price_inr": 429, "notes": "Tuned for V60 & French Press (92–96°C)"},
+    {"id": "emerald-reserve", "title": "Emerald Tumbler + Cold Brew 6-Pack", "category": "botanical", "price_inr": 1199, "notes": "Insulated Matte Tumbler + Classic Cold Brew 6-Pack"},
+    {"id": "icerocks-stripe", "title": "IceRocks Cold Brew Duo (12 Bottles)", "category": "ceramic", "price_inr": 1049, "notes": "Classic 6-Pack + Hazelnut 6-Pack"},
+    {"id": "goulu-astral", "title": "Daily Brew Collector Box (Astral Navy & Gold)", "category": "ceramic", "price_inr": 1099, "notes": "Cold Brew 6-Pack + Beans 250g + Instant Pack"},
+    {"id": "aqua-blossom", "title": "Instant Coffee Value Duo (Aqua Blossom)", "category": "botanical", "price_inr": 469, "notes": "2 x Daily Brew Instant Packs (100% Arabica)"},
+    {"id": "epppoor-porcelain", "title": "Home Cold Brew Kit 500g (Heritage Porcelain)", "category": "botanical", "price_inr": 749, "notes": "Coarse-Ground Arabica Tuned for 1:8 Cold Steep"},
+    {"id": "iced-orange", "title": "Iced Caramel Chill (Cold Crystal Dome Cup)", "category": "iced", "price_inr": 379, "notes": "Condensation Crystal Dome · Straw Edition"},
+    {"id": "terracotta-craft", "title": "Botanical Terracotta Eco-Sleeve Cup", "category": "botanical", "price_inr": 1649, "notes": "Hand-Held Reusable Eco Sleeve Vessel"}
+  ],
+  "bespoke_color_cups": [
+    {"name": "Burgundy Reserve", "style": "Signature Deep Maroon double-wall sleeve"},
+    {"name": "Olive Field", "style": "Matcha Earth matte sleeve"},
+    {"name": "Lavender Mist", "style": "Lavender cup with Crimson Stopper Lid"},
+    {"name": "Caramel Crema", "style": "Toasted Kraft double-wall vessel"},
+    {"name": "Matte Black 088", "style": "Original Matte Black Edition 088"}
+  ],
+  "storefront_menu_highlights": [
+    {"category": "Cold Brew", "name": "Classic Cold Brew Single Bottle (200 ml)", "price_inr": 99, "notes": "5 kcal, Dairy-free & Vegan"},
+    {"category": "Roasted Beans", "name": "Fine Grind Espresso & Moka (250g)", "price_inr": 429, "notes": "92–96°C hot extraction"},
+    {"category": "Instant", "name": "Instant + Cold Brew Taster Box", "price_inr": 449, "notes": "1 Instant Pack + 2 Classic Bottles"}
+  ]
+}

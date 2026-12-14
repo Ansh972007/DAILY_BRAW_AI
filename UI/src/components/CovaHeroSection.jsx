@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, LogOut, UserCheck } from 'lucide-react';
 import FluidShaderBackground from './FluidShaderBackground';
 import TransparentSequencePlayer from './TransparentSequencePlayer';
 import AlphaVideo360Player from './AlphaVideo360Player';
@@ -11,7 +11,14 @@ import { ALL_ANGLE_CUTOUTS, HERO_360_CUPS, HERO_QUICK_CARDS } from '../data/cova
 const RING_R = 20;
 const RING_CIRC = 2 * Math.PI * RING_R;
 
-export default function CovaHeroSection({ onOpenInspector }) {
+export default function CovaHeroSection({
+  onOpenInspector,
+  currentUser = null,
+  onOpenProfile,
+  onOpenOrders,
+  onOpenChat,
+  onLogout,
+}) {
   const [heroObject, setHeroObject] = useState('live-3d'); // 'live-3d' | 'morph' | '360' | 'burgundy'
   const [activeCupIdx, setActiveCupIdx] = useState(0);
   const [angleIdx, setAngleIdx] = useState(0);
@@ -91,14 +98,64 @@ export default function CovaHeroSection({ onOpenInspector }) {
                 <SectionEyebrow
                   label={
                     heroObject === 'live-3d'
-                      ? `${activeCup.title} • 0${activeCupIdx + 1}/0${HERO_360_CUPS.length} • 360°`
-                      : 'COFFEE RISE • 360° EDITION'
+                      ? `${activeCup.title} • 0${activeCupIdx + 1}/0${HERO_360_CUPS.length} • DAILY BREW`
+                      : 'DAILY BREW • 360° EDITION'
                   }
                   dotColor={heroObject === 'live-3d' ? activeCup.headlineColor : '#DF020B'}
                 />
               </motion.div>
             </AnimatePresence>
           </motion.div>
+
+          {currentUser && (
+            <motion.div
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35 }}
+              className="mb-4 inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-4 py-1.5 rounded-full bg-emerald-500/12 border border-emerald-400/35 backdrop-blur-xl text-xs text-white shadow-[0_8px_28px_rgba(16,185,129,0.14)]"
+            >
+              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-300">
+                <UserCheck className="w-3.5 h-3.5" />
+                Logged in as
+              </span>
+              <span className="font-mono text-[#E6B84D] max-w-[200px] truncate">
+                {currentUser.full_name || currentUser.email}
+              </span>
+              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6B84D]/15 text-[#E6B84D] text-[10px] font-semibold">
+                <CheckCircle2 className="w-3 h-3" /> BREW15 Active
+              </span>
+              <button
+                type="button"
+                onClick={() => onOpenProfile && onOpenProfile()}
+                className="px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white transition-colors"
+              >
+                User Info
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenOrders && onOpenOrders()}
+                className="px-2.5 py-0.5 rounded-full bg-[#E6B84D]/20 hover:bg-[#E6B84D]/35 text-[11px] font-semibold text-[#E6B84D] transition-colors"
+              >
+                Order History
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenChat && onOpenChat()}
+                className="hidden sm:inline-flex px-2.5 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-semibold text-white transition-colors"
+              >
+                Brew Buddy AI
+              </button>
+              <button
+                type="button"
+                onClick={() => onLogout && onLogout()}
+                className="inline-flex items-center gap-1 text-[11px] text-white/70 hover:text-[#ff8f94] transition-colors"
+                title="Sign out"
+              >
+                <LogOut className="w-3 h-3" />
+                <span>Log Out</span>
+              </button>
+            </motion.div>
+          )}
 
           <div className="relative inline-block">
             <h1 className="relative font-hero-display font-extrabold uppercase text-white text-[10vw] sm:text-[6.5vw] lg:text-[min(5.2vw,78px)] leading-[0.93] tracking-[-0.038em] select-none">
@@ -146,7 +203,7 @@ export default function CovaHeroSection({ onOpenInspector }) {
                 style={{ color: activeCup.headlineColor }}
                 className="font-hero-display font-extrabold uppercase text-[19vw] sm:text-[15vw] lg:text-[205px] leading-none whitespace-nowrap"
               >
-                {heroObject === 'live-3d' ? activeCup.ghostWord : 'COFFEE RISE'}
+                {heroObject === 'live-3d' ? activeCup.ghostWord : 'DAILY BREW'}
               </motion.span>
             </AnimatePresence>
           </div>
@@ -262,7 +319,7 @@ export default function CovaHeroSection({ onOpenInspector }) {
             {heroObject === '360' && (
               <img
                 src={ALL_ANGLE_CUTOUTS[angleIdx]}
-                alt={`Coffee Rise black cup angle ${angleIdx + 1}`}
+                alt={`Daily Brew black cup angle ${angleIdx + 1}`}
                 draggable={false}
                 className="h-[300px] sm:h-[390px] lg:h-[435px] w-auto object-contain -rotate-[6deg] drop-shadow-[0_38px_64px_rgba(0,0,0,0.95)] cursor-grab active:cursor-grabbing"
               />
@@ -283,7 +340,7 @@ export default function CovaHeroSection({ onOpenInspector }) {
                 poster="/assets/cups/cutout-1.png"
                 mode="auto"
                 playbackRate={1.0}
-                alt="Spiraling coffee beans forming black Starbucks cup"
+                alt="Spiraling coffee beans forming a Daily Brew vessel"
                 className="h-[310px] w-[174px] sm:h-[395px] sm:w-[222px] lg:h-[445px] lg:w-[250px] drop-shadow-[0_38px_64px_rgba(0,0,0,0.95)]"
                 onCupClick={() => onOpenInspector && onOpenInspector({ mode: 'morph' })}
               />
