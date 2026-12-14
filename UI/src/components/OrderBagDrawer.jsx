@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
+  AlertCircle,
   ArrowLeft,
   X,
   Plus,
@@ -12,9 +13,15 @@ import {
   Truck,
   Store,
   MapPin,
+  LogIn,
 } from 'lucide-react';
 import FluidShaderBackground from './FluidShaderBackground';
 import { CovaPillButton, SectionEyebrow } from './MotionPrimitives';
+
+function readCsrfCookieClient() {
+  const match = document.cookie.match(/(?:^|;\s*)db_csrf=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : '';
+}
 
 export function formatINR(amount) {
   return `₹${Math.round(Number(amount) || 0).toLocaleString('en-IN')}`;
@@ -69,19 +76,55 @@ export default function OrderBagDrawer({
   csrfToken = '',
   onOrderSaved,
   onViewOrders,
+  onOpenProfile,
+  onOpenLogin,
 }) {
   const [fulfillment, setFulfillment] = useState('delivery');
-  const [pincode, setPincode] = useState('560001');
+  const [pincode, setPincode] = useState(currentUser?.pincode || '560001');
   const [orderPlaced, setOrderPlaced] = useState(null);
+  const [orderError, setOrderError] = useState('');
   const [placing, setPlacing] = useState(false);
 
+  const handleCloseBag = () => {
+    setOrderError('');
+    setOrderPlaced(null);
+    onClose && onClose();
+  };
+
   useEffect(() => {
+    if (isOpen && currentUser?.pincode) {
+      setPincode(currentUser.pincode);
+    }
+    if (isOpen && items.length > 0 && orderPlaced) {
+      setOrderPlaced(null);
+    }
+  }, [isOpen, currentUser?.pincode, items.length, orderPlaced]);
+
+  useEffect(() => {
+    if (items.length > 0) {
+      setOrderError('');
+    }
+  }, [items]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevHtmlOverflow = document.documentElement.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.documentElement.style.overflow = 'hidden';
+    window.__lenis?.stop?.();
+
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') handleCloseBag();
     };
-    if (isOpen) window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevBodyOverflow;
+      document.documentElement.style.overflow = prevHtmlOverflow;
+      window.__lenis?.start?.();
+    };
+  }, [isOpen]);
 
   const subtotal = items.reduce((acc, item) => acc + item.priceValue * item.qty, 0);
   const totalCount = items.reduce((acc, item) => acc + item.qty, 0);
@@ -93,10 +136,11 @@ export default function OrderBagDrawer({
 
   const handleCheckout = async () => {
     if (items.length === 0 || placing) return;
+    setOrderError('');
     setPlacing(true);
-    const itemsSummary = items.map((i) => `${i.title} x${i.qty}`).join(', ');
-    let orderCode = `DB${String(Math.floor(11300 + Math.random() * 8600))}`;
-    let persisted = false;
+    const fullSummary = items.map((i) => `${i.title} x${i.qty}`).join(', ');
+    const itemsSummary = fullSummary.length > 1950 ? `${fullSummary.slice(0, 1940)}...` : fullSummary;
+    const activeCsrf = csrfToken || readCsrfCookieClient();
 
     if (currentUser) {
       try {
@@ -104,32 +148,56 @@ export default function OrderBagDrawer({
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            ...(csrfToken ? { 'X-CSRF-Token': csrfToken } : {}),
+            ...(activeCsrf ? { 'X-CSRF-Token': activeCsrf } : {}),
           },
           credentials: 'include',
           body: JSON.stringify({
             items: itemsSummary,
             total: Math.round(grandTotal),
-            pincode: fulfillment === 'pickup' ? 'PICKUP' : pincode.replace(/\D/g, '').slice(0, 6) || '560001',
+            pincode:
+              fulfillment === 'pickup'
+                ? 'PICKUP'
+                : pincode.replace(/\D/g, '').slice(0, 6) || currentUser?.pincode || '560001',
           }),
         });
         const data = await res.json().catch(() => null);
-        if (res.ok && data?.order?.order_id) {
-          orderCode = data.order.order_id;
-          persisted = true;
-          onOrderSaved && onOrderSaved(data.order);
+        if (!res.ok || !data?.order?.order_id) {
+          const msg =
+            data?.detail ||
+            (res.status === 401 || res.status === 403
+              ? 'Your session expired. Please refresh or sign in again to place your order.'
+              : 'Could not save order to PostgreSQL. Your bag items are safe — please try again.');
+          setOrderError(msg);
+          setPlacing(false);
+          return;
         }
+        onOrderSaved && onOrderSaved(data.order);
+        setOrderPlaced({
+          code: data.order.order_id,
+          total: data.order.total ?? grandTotal,
+          count: totalCount,
+          mode: fulfillment,
+          persisted: true,
+        });
+        setPlacing(false);
+        onClearBag && onClearBag();
+        return;
       } catch {
-        // fallback cleanly to receipt preview
+        setOrderError(
+          'Unable to reach the Daily Brew backend server on port 8000. Your bag items are safe — please retry.'
+        );
+        setPlacing(false);
+        return;
       }
     }
 
+    const previewCode = `DB${String(Math.floor(11300 + Math.random() * 8600))}`;
     setOrderPlaced({
-      code: orderCode,
+      code: previewCode,
       total: grandTotal,
       count: totalCount,
       mode: fulfillment,
-      persisted,
+      persisted: false,
     });
     setPlacing(false);
     onClearBag && onClearBag();
@@ -142,58 +210,60 @@ export default function OrderBagDrawer({
           role="dialog"
           aria-modal="true"
           aria-label="Daily Brew Full-Window Order Bag"
+          data-lenis-prevent
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 18 }}
           transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-50 bg-[#050507] text-[#F4F4F5] overflow-y-auto flex flex-col px-4 sm:px-8 py-5 sm:py-7"
+          className="fixed inset-0 z-50 bg-[#050507] text-[#F4F4F5] overflow-y-auto overflow-x-hidden overscroll-contain"
         >
-          <FluidShaderBackground className="fixed inset-0 z-0" variant="hero" showBeans={false} intensity={0.9} />
+          <FluidShaderBackground className="fixed inset-0 z-0 pointer-events-none" variant="hero" showBeans={false} intensity={0.9} />
           <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-dark-grid opacity-50" />
 
-          {/* Top Full-Window Bar */}
-          <header className="relative z-20 max-w-[1320px] mx-auto w-full rounded-full bg-[#0A0B0F]/88 backdrop-blur-2xl border border-white/10 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/15 text-xs font-medium text-[#D9D9D9] hover:text-white transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 text-[#E6B84D]" />
-              <span>Back to Store</span>
-            </button>
-
-            <div className="font-condensed uppercase text-xl sm:text-2xl tracking-tight text-white flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4 text-[#DF020B]" />
-              <span>DAILY BREW</span>
-              <span className="text-[#E6B84D]">ORDER BAG</span>
-              <span className="ml-1 px-2.5 py-0.5 rounded-full bg-[#DF020B] text-white font-mono text-xs">
-                {totalCount}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              {currentUser && onViewOrders && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    onClose();
-                    onViewOrders();
-                  }}
-                  className="hidden sm:inline-flex px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 text-xs font-semibold text-[#E6B84D] transition-colors"
-                >
-                  Order History
-                </button>
-              )}
+          <div className="relative z-10 min-h-full flex flex-col px-4 sm:px-8 py-5 sm:py-7">
+            {/* Top Full-Window Bar */}
+            <header className="relative z-20 max-w-[1320px] mx-auto w-full rounded-full bg-[#090A0F]/90 backdrop-blur-2xl border border-white/[0.12] shadow-[0_18px_50px_rgba(0,0,0,0.72),inset_0_1px_0_rgba(255,255,255,0.08)] px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
               <button
                 type="button"
-                onClick={onClose}
-                aria-label="Close full-window order bag"
-                className="w-9 h-9 rounded-full border border-white/15 flex items-center justify-center text-[#D9D9D9] hover:text-white hover:border-[#DF020B] transition-colors"
+                onClick={handleCloseBag}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/15 text-xs font-medium text-[#D9D9D9] hover:text-white transition-colors"
               >
-                <X className="w-4 h-4" />
+                <ArrowLeft className="w-3.5 h-3.5 text-[#E6B84D]" />
+                <span>Back to Store</span>
               </button>
-            </div>
-          </header>
+
+              <div className="font-condensed uppercase text-xl sm:text-2xl tracking-tight text-white flex items-center gap-2">
+                <ShoppingBag className="w-4 h-4 text-[#DF020B]" />
+                <span>DAILY BREW</span>
+                <span className="text-[#E6B84D]">ORDER BAG</span>
+                <span className="ml-1 px-2.5 py-0.5 rounded-full bg-[#DF020B] text-white font-mono text-xs">
+                  {totalCount}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {currentUser && onViewOrders && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleCloseBag();
+                      onViewOrders();
+                    }}
+                    className="hidden sm:inline-flex px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 text-xs font-semibold text-[#E6B84D] transition-colors"
+                  >
+                    Order History
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={handleCloseBag}
+                  aria-label="Close full-window order bag"
+                  className="w-9 h-9 rounded-full border border-white/15 flex items-center justify-center text-[#D9D9D9] hover:text-white hover:border-[#DF020B] transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </header>
 
           {/* Main Full-Window Container */}
           <main className="relative z-20 max-w-[1320px] mx-auto w-full flex-1 mt-8 pb-10">
@@ -471,21 +541,50 @@ export default function OrderBagDrawer({
                   </div>
 
                   {fulfillment === 'delivery' && (
-                    <div className="flex items-center justify-between gap-3 rounded-2xl bg-black/50 border border-white/12 px-4 py-3">
-                      <label htmlFor="bag-pincode" className="inline-flex items-center gap-2 text-xs uppercase tracking-wider text-[#D9D9D9]/70">
-                        <MapPin className="w-3.5 h-3.5 text-[#E6B84D]" />
-                        <span>Delivery Pincode</span>
-                      </label>
-                      <input
-                        id="bag-pincode"
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={6}
-                        value={pincode}
-                        onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                        placeholder="560001"
-                        className="w-24 text-right font-mono text-sm font-bold text-[#E6B84D] bg-transparent focus:outline-none"
-                      />
+                    <div className="rounded-2xl bg-black/50 border border-white/12 p-4 space-y-2.5">
+                      <div className="flex items-center justify-between gap-3">
+                        <label htmlFor="bag-pincode" className="inline-flex items-center gap-2 text-xs uppercase tracking-wider text-[#D9D9D9]/70">
+                          <MapPin className="w-3.5 h-3.5 text-[#E6B84D]" />
+                          <span>Delivery Pincode</span>
+                        </label>
+                        <input
+                          id="bag-pincode"
+                          type="text"
+                          inputMode="numeric"
+                          maxLength={6}
+                          value={pincode}
+                          onChange={(e) => setPincode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                          placeholder="560001"
+                          className="w-24 text-right font-mono text-sm font-bold text-[#E6B84D] bg-white/[0.04] border border-white/10 rounded-lg px-2 py-1 focus:outline-none focus:border-[#E6B84D]"
+                        />
+                      </div>
+
+                      {currentUser && (
+                        <div className="pt-2 border-t border-white/10 flex items-start justify-between gap-2 text-[11px]">
+                          <div className="text-[#D9D9D9]/75 min-w-0">
+                            <span className="text-[10px] font-mono uppercase tracking-wider text-[#E6B84D]/80 block">
+                              Saved Address
+                            </span>
+                            <p className="truncate mt-0.5 text-white/85">
+                              {currentUser.address?.trim()
+                                ? currentUser.address
+                                : 'No delivery address saved yet.'}
+                            </p>
+                          </div>
+                          {onOpenProfile && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                onClose();
+                                onOpenProfile();
+                              }}
+                              className="shrink-0 text-[10px] font-semibold text-[#E6B84D] hover:underline uppercase tracking-wider mt-0.5"
+                            >
+                              {currentUser.address?.trim() ? 'Edit' : 'Add Address →'}
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
 
@@ -507,6 +606,16 @@ export default function OrderBagDrawer({
                     </div>
                   </div>
 
+                  {orderError && (
+                    <div
+                      role="alert"
+                      className="rounded-2xl bg-[#DF020B]/15 border border-[#DF020B]/45 px-4 py-3 text-xs text-[#ff9aa0] flex items-start gap-2.5"
+                    >
+                      <AlertCircle className="w-4 h-4 shrink-0 text-[#ff5c63] mt-0.5" />
+                      <span>{orderError}</span>
+                    </div>
+                  )}
+
                   <CovaPillButton
                     label={
                       items.length === 0
@@ -522,15 +631,30 @@ export default function OrderBagDrawer({
                     className="w-full justify-between"
                   />
 
+                  {!currentUser && onOpenLogin && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleCloseBag();
+                        onOpenLogin();
+                      }}
+                      className="w-full py-2.5 px-4 rounded-full bg-[#E6B84D]/15 hover:bg-[#E6B84D]/25 border border-[#E6B84D]/40 text-xs font-semibold text-[#E6B84D] inline-flex items-center justify-center gap-2 transition-colors"
+                    >
+                      <LogIn className="w-3.5 h-3.5" />
+                      <span>Sign In with Email OTP to Save to Order History</span>
+                    </button>
+                  )}
+
                   <p className="text-[11px] text-[#D9D9D9]/55 text-center leading-relaxed">
                     {currentUser
                       ? `Orders automatically save to PostgreSQL under ${currentUser.email}.`
-                      : 'Sign in with Email OTP to persist orders into your Order History.'}
+                      : 'Guest checkouts generate an instant receipt preview only.'}
                   </p>
                 </aside>
               </div>
             )}
           </main>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>

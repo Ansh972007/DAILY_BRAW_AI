@@ -1,11 +1,12 @@
 import { useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowUpRight, CheckCircle2, LogOut, UserCheck } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, LogOut, MapPin, UserCheck } from 'lucide-react';
 import FluidShaderBackground from './FluidShaderBackground';
 import TransparentSequencePlayer from './TransparentSequencePlayer';
 import AlphaVideo360Player from './AlphaVideo360Player';
 import RealHeroCup3D from './RealHeroCup3D';
 import { CovaPillButton, KineticMaskTitle, SectionEyebrow, BloomWaveText } from './MotionPrimitives';
+import { getMemberInitials } from './UserAccountMenu';
 import { ALL_ANGLE_CUTOUTS, HERO_360_CUPS, HERO_QUICK_CARDS } from '../data/covaCoffeeData';
 
 const RING_R = 20;
@@ -112,17 +113,38 @@ export default function CovaHeroSection({
               initial={{ opacity: 0, y: -6 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35 }}
-              className="mb-4 inline-flex flex-wrap items-center justify-center gap-2 sm:gap-3 px-4 py-1.5 rounded-full bg-emerald-500/12 border border-emerald-400/35 backdrop-blur-xl text-xs text-white shadow-[0_8px_28px_rgba(16,185,129,0.14)]"
+              className="mb-4 inline-flex flex-wrap items-center justify-center gap-2 sm:gap-2.5 pl-2 pr-3.5 py-1.5 rounded-full bg-[#0C0E15]/85 border border-emerald-400/35 backdrop-blur-xl text-xs text-white shadow-[0_10px_32px_rgba(16,185,129,0.16)]"
             >
-              <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-300">
-                <UserCheck className="w-3.5 h-3.5" />
-                Logged in as
+              <span className="w-6 h-6 rounded-full bg-gradient-to-br from-[#E6B84D] to-[#DF020B] text-[#050507] font-condensed text-[11px] font-extrabold flex items-center justify-center">
+                {getMemberInitials(currentUser)}
               </span>
-              <span className="font-mono text-[#E6B84D] max-w-[200px] truncate">
+              <span className="inline-flex items-center gap-1 font-semibold text-emerald-300">
+                <UserCheck className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Member</span>
+              </span>
+              <span className="font-mono text-[#E6B84D] max-w-[180px] truncate">
                 {currentUser.full_name || currentUser.email}
               </span>
-              <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6B84D]/15 text-[#E6B84D] text-[10px] font-semibold">
-                <CheckCircle2 className="w-3 h-3" /> BREW15 Active
+              {currentUser.pincode ? (
+                <button
+                  type="button"
+                  onClick={() => onOpenProfile && onOpenProfile()}
+                  className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-[10px] font-mono text-white/85 transition-colors"
+                  title={currentUser.address || 'Saved delivery PIN'}
+                >
+                  <MapPin className="w-2.5 h-2.5 text-[#E6B84D]" /> {currentUser.pincode}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => onOpenProfile && onOpenProfile()}
+                  className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6B84D]/15 text-[#E6B84D] text-[10px] font-semibold"
+                >
+                  <MapPin className="w-2.5 h-2.5" /> Add Address
+                </button>
+              )}
+              <span className="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 text-[10px] font-semibold">
+                <CheckCircle2 className="w-3 h-3" /> BREW15
               </span>
               <button
                 type="button"

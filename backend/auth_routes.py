@@ -39,6 +39,8 @@ class EmailSendOtpRequest(BaseModel):
     email: str = Field(default="", max_length=254)
     full_name: str = Field(default="", max_length=80)
     phone: str = Field(default="", max_length=24)
+    address: str = Field(default="", max_length=240)
+    pincode: str = Field(default="", max_length=12)
     intent: Literal["login", "signup", "auto"] = Field(default="auto")
 
 
@@ -49,6 +51,8 @@ class EmailVerifyOtpRequest(BaseModel):
     code: str = Field(default="", max_length=16)
     full_name: str = Field(default="", max_length=80)
     phone: str = Field(default="", max_length=24)
+    address: str = Field(default="", max_length=240)
+    pincode: str = Field(default="", max_length=12)
     intent: Literal["login", "signup", "auto"] = Field(default="auto")
 
 
@@ -57,14 +61,16 @@ class ProfileUpdateRequest(BaseModel):
 
     full_name: str = Field(default="", max_length=80)
     phone: str = Field(default="", max_length=24)
+    address: str = Field(default="", max_length=240)
+    pincode: str = Field(default="", max_length=12)
 
 
 class CustomerOrderCreateRequest(BaseModel):
     """Storefront checkout payload persisted for the authenticated customer."""
 
-    items: str = Field(min_length=2, max_length=500)
+    items: str = Field(min_length=2, max_length=2000)
     total: int = Field(ge=1, le=500000)
-    pincode: str = Field(default="560001", max_length=12)
+    pincode: str = Field(default="", max_length=12)
 
 
 def _error_json(
@@ -108,6 +114,24 @@ def _normalize_optional_phone(raw_phone: str) -> str | None:
     raise ValueError(
         "Optional phone number must be 10 digits (e.g. 9876500011) or E.164 (e.g. +919876500011)."
     )
+
+
+def _normalize_optional_address(raw_address: str) -> str:
+    cleaned = " ".join((raw_address or "").strip().split())
+    if not cleaned:
+        return ""
+    if len(cleaned) < 6:
+        raise ValueError("Delivery address should be at least 6 characters (or leave it blank).")
+    return cleaned
+
+
+def _normalize_optional_pincode(raw_pincode: str) -> str:
+    cleaned = re.sub(r"\s+", "", (raw_pincode or "").strip())
+    if not cleaned:
+        return ""
+    if not re.fullmatch(r"\d{6}", cleaned):
+        raise ValueError("PIN code must be exactly 6 numeric digits (e.g. 560001).")
+    return cleaned
 
 
 def _hash_token(raw_token: str) -> str:
@@ -318,6 +342,16 @@ def build_auth_router() -> APIRouter:
         except ValueError as exc:
             return _error_json(400, str(exc), field="phone")
 
+        try:
+            clean_address = _normalize_optional_address(payload.address)
+        except ValueError as exc:
+            return _error_json(400, str(exc), field="address")
+
+        try:
+            clean_pincode = _normalize_optional_pincode(payload.pincode)
+        except ValueError as exc:
+            return _error_json(400, str(exc), field="pincode")
+
         await _enforce_rate_limit(
             request,
             f"auth:email:verify:addr:{email}",
@@ -380,6 +414,8 @@ def build_auth_router() -> APIRouter:
                 email=email,
                 full_name=clean_name,
                 phone_e164=clean_phone,
+                address=clean_address,
+                pincode=clean_pincode,
             )
         except PhoneConflictError as exc:
             return _error_json(409, str(exc), field="phone")
@@ -435,6 +471,8 @@ def build_auth_router() -> APIRouter:
                 "email": session["email"],
                 "full_name": session["full_name"],
                 "phone_e164": session["phone_e164"],
+                "address": session.get("address", ""),
+                "pincode": session.get("pincode", ""),
                 "email_verified": session["email_verified"],
                 "email_verified_at": session.get("email_verified_at"),
                 "created_at": session.get("created_at"),
@@ -464,11 +502,23 @@ def build_auth_router() -> APIRouter:
             return _error_json(400, str(exc), field="phone")
 
         try:
+            clean_address = _normalize_optional_address(payload.address)
+        except ValueError as exc:
+            return _error_json(400, str(exc), field="address")
+
+        try:
+            clean_pincode = _normalize_optional_pincode(payload.pincode)
+        except ValueError as exc:
+            return _error_json(400, str(exc), field="pincode")
+
+        try:
             updated = request.app.state.store.update_customer_profile(
                 int(session["customer_id"]),
                 email=session["email"],
                 full_name=clean_name,
                 phone_e164=clean_phone,
+                address=clean_address,
+                pincode=clean_pincode,
             )
         except PhoneConflictError as exc:
             return _error_json(409, str(exc), field="phone")
@@ -508,7 +558,15 @@ def build_auth_router() -> APIRouter:
         raw_phone = (session.get("phone_e164") or "").strip()
         digits = "".join(ch for ch in raw_phone if ch.isdigit())
         short_phone = digits[-10:] if len(digits) >= 10 else "0000000000"
-        clean_pincode = "".join(ch for ch in payload.pincode if ch.isdigit())[:6] or "560001"
+        raw_pin = (payload.pincode or "").strip().upper()
+        if raw_pin == "PICKUP":
+            clean_pincode = "PICKUP"
+        else:
+            clean_pincode = (
+                "".join(ch for ch in payload.pincode if ch.isdigit())[:6]
+                or (session.get("pincode") or "").strip()
+                or "560001"
+            )
         order_id = f"DB{12000 + secrets.randbelow(87000)}"
         created = request.app.state.store.create_customer_order(
             order_id=order_id,

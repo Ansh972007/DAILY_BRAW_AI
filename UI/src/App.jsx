@@ -35,6 +35,8 @@ export default function App() {
   const [cartItems, setCartItems] = useState([]);
   const [bagToast, setBagToast] = useState(null);
   const [authNotice, setAuthNotice] = useState(null);
+  const [orderRefreshKey, setOrderRefreshKey] = useState(0);
+  const [latestSavedOrder, setLatestSavedOrder] = useState(null);
   const progressRef = useRef(null);
 
   useEffect(() => {
@@ -207,26 +209,135 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
-  if (page === 'chat') {
-    return (
-      <BrewBuddyPage
+  const cartCount = cartItems.reduce((acc, item) => acc + item.qty, 0);
+  const cartSubtotal = cartItems.reduce((acc, item) => acc + item.priceValue * item.qty, 0);
+
+  const handleOrderSaved = (order) => {
+    setLatestSavedOrder(order || null);
+    setOrderRefreshKey((k) => k + 1);
+  };
+
+  const sharedBagAndToast = (
+    <>
+      <OrderBagDrawer
+        isOpen={bagOpen}
+        onClose={() => setBagOpen(false)}
+        items={cartItems}
+        onUpdateQty={updateCartQty}
+        onRemoveItem={removeFromCart}
+        onClearBag={clearCart}
+        onQuickAdd={(pick) => addToCart(pick, false)}
         currentUser={currentUser}
-        initialPrompt={chatInitialPrompt}
-        onPromptConsumed={() => setChatInitialPrompt('')}
+        csrfToken={csrfToken || readCsrfCookie()}
+        onOrderSaved={handleOrderSaved}
+        onViewOrders={() => {
+          setPage(currentUser ? 'orders' : 'login');
+          window.scrollTo({ top: 0, behavior: 'auto' });
+        }}
         onOpenProfile={() => {
           setPage(currentUser ? 'profile' : 'login');
           window.scrollTo({ top: 0, behavior: 'auto' });
         }}
-        onOpenOrders={() => {
-          setPage(currentUser ? 'orders' : 'login');
+        onOpenLogin={() => {
+          setPage('login');
           window.scrollTo({ top: 0, behavior: 'auto' });
         }}
-        onBack={() => {
-          setPage('landing');
-          window.scrollTo({ top: 0, behavior: 'auto' });
-        }}
-        onLogout={handleLogout}
       />
+
+      <AnimatePresence>
+        {cartCount > 0 && !bagOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 24, scale: 0.94 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 24, scale: 0.94 }}
+            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
+            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-md"
+          >
+            <button
+              type="button"
+              onClick={() => setBagOpen(true)}
+              className="w-full px-5 py-3 rounded-full bg-[#0A0B0F]/95 hover:bg-[#13151E] border border-[#E6B84D]/55 backdrop-blur-2xl shadow-[0_16px_45px_rgba(0,0,0,0.85)] flex items-center justify-between gap-3 transition-colors"
+            >
+              <div className="flex items-center gap-3">
+                <motion.span
+                  key={cartCount}
+                  initial={{ scale: 1.45, rotate: -6 }}
+                  animate={{ scale: 1, rotate: 0 }}
+                  transition={{ type: 'spring', stiffness: 450, damping: 18 }}
+                  className="w-8 h-8 rounded-full bg-[#DF020B] text-white font-mono text-xs font-bold flex items-center justify-center shadow-[0_0_16px_rgba(223,2,11,0.5)]"
+                >
+                  {cartCount}
+                </motion.span>
+                <div className="text-left">
+                  <div className="text-xs font-bold uppercase tracking-wider text-white">
+                    {cartCount} {cartCount === 1 ? 'Item' : 'Items'} Added ·{' '}
+                    <span className="text-[#E6B84D]">{formatINR(cartSubtotal)}</span>
+                  </div>
+                  <div className="text-[11px] font-mono text-emerald-300">
+                    {cartSubtotal >= 499
+                      ? 'Free Cold-Chain Delivery Unlocked!'
+                      : `Add ${formatINR(499 - cartSubtotal)} more for Free Delivery`}
+                  </div>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#E6B84D] text-[#050507] text-[11px] font-bold uppercase tracking-wider">
+                <span>View Bag</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {bagToast && (
+        <div
+          role="status"
+          className="fixed bottom-20 right-5 z-40 px-4 py-2.5 rounded-full bg-[#0D0F16]/95 border border-[#E6B84D]/50 text-xs font-medium text-white shadow-2xl flex items-center gap-3 backdrop-blur-xl"
+        >
+          <span className="w-2 h-2 rounded-full bg-emerald-400" />
+          <span>{bagToast}</span>
+          <button
+            type="button"
+            onClick={() => {
+              setBagToast(null);
+              setBagOpen(true);
+            }}
+            className="text-[#E6B84D] font-bold uppercase text-[11px] hover:underline"
+          >
+            <ShoppingBag className="w-3.5 h-3.5 inline mr-1" />
+            View Bag
+          </button>
+        </div>
+      )}
+    </>
+  );
+
+  if (page === 'chat') {
+    return (
+      <>
+        <BrewBuddyPage
+          currentUser={currentUser}
+          initialPrompt={chatInitialPrompt}
+          cartCount={cartCount}
+          cartSubtotal={cartSubtotal}
+          onPromptConsumed={() => setChatInitialPrompt('')}
+          onOpenProfile={() => {
+            setPage(currentUser ? 'profile' : 'login');
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }}
+          onOpenOrders={() => {
+            setPage(currentUser ? 'orders' : 'login');
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }}
+          onOpenBag={() => setBagOpen(true)}
+          onBack={() => {
+            setPage('landing');
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }}
+          onLogout={handleLogout}
+        />
+        {sharedBagAndToast}
+      </>
     );
   }
 
@@ -245,21 +356,27 @@ export default function App() {
 
   if (page === 'profile' && currentUser) {
     return (
-      <CustomerProfilePage
-        user={currentUser}
-        csrfToken={csrfToken || readCsrfCookie()}
-        onUserUpdated={(updated) => setCurrentUser(updated)}
-        onOpenOrders={() => {
-          setPage('orders');
-          window.scrollTo({ top: 0, behavior: 'auto' });
-        }}
-        onOpenChat={() => openChatPage('')}
-        onBack={() => {
-          setPage('landing');
-          window.scrollTo({ top: 0, behavior: 'auto' });
-        }}
-        onLogout={handleLogout}
-      />
+      <>
+        <CustomerProfilePage
+          user={currentUser}
+          csrfToken={csrfToken || readCsrfCookie()}
+          cartCount={cartCount}
+          cartSubtotal={cartSubtotal}
+          onUserUpdated={(updated) => setCurrentUser(updated)}
+          onOpenOrders={() => {
+            setPage('orders');
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }}
+          onOpenChat={() => openChatPage('')}
+          onOpenBag={() => setBagOpen(true)}
+          onBack={() => {
+            setPage('landing');
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }}
+          onLogout={handleLogout}
+        />
+        {sharedBagAndToast}
+      </>
     );
   }
 
@@ -270,6 +387,8 @@ export default function App() {
           user={currentUser}
           csrfToken={csrfToken || readCsrfCookie()}
           cartItems={cartItems}
+          refreshOrdersKey={orderRefreshKey}
+          latestSavedOrder={latestSavedOrder}
           onAddToCart={addToCart}
           onUpdateQty={updateCartQty}
           onOpenBag={() => setBagOpen(true)}
@@ -284,24 +403,10 @@ export default function App() {
           }}
           onLogout={handleLogout}
         />
-        <OrderBagDrawer
-          isOpen={bagOpen}
-          onClose={() => setBagOpen(false)}
-          items={cartItems}
-          onUpdateQty={updateCartQty}
-          onRemoveItem={removeFromCart}
-          onClearBag={clearCart}
-          onQuickAdd={(pick) => addToCart(pick, false)}
-          currentUser={currentUser}
-          csrfToken={csrfToken || readCsrfCookie()}
-          onViewOrders={() => setPage('orders')}
-        />
+        {sharedBagAndToast}
       </>
     );
   }
-
-  const cartCount = cartItems.reduce((acc, item) => acc + item.qty, 0);
-  const cartSubtotal = cartItems.reduce((acc, item) => acc + item.priceValue * item.qty, 0);
 
   return (
     <div className="relative min-h-screen w-full bg-[#050507] text-[#F4F4F5] overflow-x-hidden">
@@ -374,85 +479,7 @@ export default function App() {
         }}
       />
 
-      <OrderBagDrawer
-        isOpen={bagOpen}
-        onClose={() => setBagOpen(false)}
-        items={cartItems}
-        onUpdateQty={updateCartQty}
-        onRemoveItem={removeFromCart}
-        onClearBag={clearCart}
-        onQuickAdd={(pick) => addToCart(pick, false)}
-        currentUser={currentUser}
-        csrfToken={csrfToken || readCsrfCookie()}
-        onViewOrders={() => setPage(currentUser ? 'orders' : 'login')}
-      />
-
-      {/* Sticky Landing Page Cart Item Count Bar */}
-      <AnimatePresence>
-        {cartCount > 0 && !bagOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: 24, scale: 0.94 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 24, scale: 0.94 }}
-            transition={{ type: 'spring', stiffness: 360, damping: 28 }}
-            className="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 w-[calc(100%-2rem)] max-w-md"
-          >
-            <button
-              type="button"
-              onClick={() => setBagOpen(true)}
-              className="w-full px-5 py-3 rounded-full bg-[#0A0B0F]/95 hover:bg-[#13151E] border border-[#E6B84D]/55 backdrop-blur-2xl shadow-[0_16px_45px_rgba(0,0,0,0.85)] flex items-center justify-between gap-3 transition-colors"
-            >
-              <div className="flex items-center gap-3">
-                <motion.span
-                  key={cartCount}
-                  initial={{ scale: 1.45, rotate: -6 }}
-                  animate={{ scale: 1, rotate: 0 }}
-                  transition={{ type: 'spring', stiffness: 450, damping: 18 }}
-                  className="w-8 h-8 rounded-full bg-[#DF020B] text-white font-mono text-xs font-bold flex items-center justify-center shadow-[0_0_16px_rgba(223,2,11,0.5)]"
-                >
-                  {cartCount}
-                </motion.span>
-                <div className="text-left">
-                  <div className="text-xs font-bold uppercase tracking-wider text-white">
-                    {cartCount} {cartCount === 1 ? 'Item' : 'Items'} Added ·{' '}
-                    <span className="text-[#E6B84D]">{formatINR(cartSubtotal)}</span>
-                  </div>
-                  <div className="text-[11px] font-mono text-emerald-300">
-                    {cartSubtotal >= 499
-                      ? 'Free Cold-Chain Delivery Unlocked!'
-                      : `Add ${formatINR(499 - cartSubtotal)} more for Free Delivery`}
-                  </div>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#E6B84D] text-[#050507] text-[11px] font-bold uppercase tracking-wider">
-                <span>View Bag</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </span>
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {bagToast && (
-        <div
-          role="status"
-          className="fixed bottom-20 right-5 z-40 px-4 py-2.5 rounded-full bg-[#0D0F16]/95 border border-[#E6B84D]/50 text-xs font-medium text-white shadow-2xl flex items-center gap-3 backdrop-blur-xl"
-        >
-          <span className="w-2 h-2 rounded-full bg-emerald-400" />
-          <span>{bagToast}</span>
-          <button
-            type="button"
-            onClick={() => {
-              setBagToast(null);
-              setBagOpen(true);
-            }}
-            className="text-[#E6B84D] font-bold uppercase text-[11px] hover:underline"
-          >
-            <ShoppingBag className="w-3.5 h-3.5 inline mr-1" />
-            View Bag
-          </button>
-        </div>
-      )}
+      {sharedBagAndToast}
     </div>
   );
 }

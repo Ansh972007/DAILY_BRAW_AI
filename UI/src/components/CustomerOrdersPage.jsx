@@ -24,6 +24,7 @@ import {
 import FluidShaderBackground from './FluidShaderBackground';
 import NotificationBanner from './NotificationBanner';
 import AddToCartControl from './AddToCartControl';
+import SubpageHeader from './SubpageHeader';
 import { SectionEyebrow } from './MotionPrimitives';
 
 const STATUS_FILTERS = ['all', 'packed', 'shipped', 'delivered', 'returned', 'cancelled'];
@@ -120,6 +121,8 @@ export default function CustomerOrdersPage({
   user,
   csrfToken = '',
   cartItems = [],
+  refreshOrdersKey = 0,
+  latestSavedOrder = null,
   onAddToCart,
   onUpdateQty,
   onOpenBag,
@@ -172,7 +175,21 @@ export default function CustomerOrdersPage({
     return () => {
       active = false;
     };
-  }, []);
+  }, [refreshOrdersKey]);
+
+  useEffect(() => {
+    if (!latestSavedOrder?.order_id) return;
+    setOrders((prev) => {
+      const rest = prev.filter((o) => o.order_id !== latestSavedOrder.order_id);
+      return [latestSavedOrder, ...rest];
+    });
+    setExpandedIds((prev) => ({ ...prev, [latestSavedOrder.order_id]: true }));
+    notify(
+      'success',
+      `Order ${latestSavedOrder.order_id} Placed`,
+      'Saved in PostgreSQL and synced at the top of your Order History.'
+    );
+  }, [latestSavedOrder]);
 
   const toggleExpand = (orderId) => {
     setExpandedIds((prev) => ({ ...prev, [orderId]: !prev[orderId] }));
@@ -239,70 +256,23 @@ export default function CustomerOrdersPage({
   const cartCount = cartItems.reduce((acc, item) => acc + item.qty, 0);
 
   return (
-    <div className="relative min-h-[100svh] w-full bg-[#050507] text-[#F4F4F5] overflow-hidden flex flex-col px-4 sm:px-8 py-6 sm:py-8">
+    <div className="relative min-h-[100svh] w-full bg-[#050507] text-[#F4F4F5] overflow-x-clip flex flex-col px-4 sm:px-8 py-6 sm:py-8">
       <NotificationBanner notification={toast} onDismiss={() => setToast(null)} />
 
       <FluidShaderBackground className="fixed inset-0 z-0" variant="hero" showBeans={false} intensity={1.0} />
       <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-0 bg-dark-grid opacity-50" />
 
-      <header className="relative z-20 max-w-[1260px] mx-auto w-full rounded-full bg-[#0A0B0F]/85 backdrop-blur-2xl border border-white/10 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/15 text-xs font-medium text-[#D9D9D9] hover:text-white transition-colors"
-        >
-          <ArrowLeft className="w-3.5 h-3.5 text-[#E6B84D]" />
-          <span>Storefront</span>
-        </button>
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={onOpenProfile}
-            className="px-3 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/15 text-[11px] font-semibold text-white transition-colors inline-flex items-center gap-1.5"
-          >
-            <User className="w-3.5 h-3.5 text-[#E6B84D]" />
-            <span>User Info</span>
-          </button>
-          <span className="px-3 py-1 rounded-full bg-[#E6B84D]/15 border border-[#E6B84D]/40 text-[11px] font-semibold text-[#E6B84D]">
-            Order History
-          </span>
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.94 }}
-            onClick={() => onOpenBag && onOpenBag()}
-            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.06] hover:bg-white/[0.14] border border-white/15 text-[11px] font-semibold text-white transition-colors"
-          >
-            <ShoppingBag className="w-3.5 h-3.5 text-[#E6B84D]" />
-            <motion.span
-              key={cartCount}
-              initial={{ scale: 1.35, color: '#E6B84D' }}
-              animate={{ scale: 1, color: '#FFFFFF' }}
-              transition={{ type: 'spring', stiffness: 440, damping: 20 }}
-              className="tabular-nums"
-            >
-              Bag ({cartCount})
-            </motion.span>
-          </motion.button>
-          <button
-            type="button"
-            onClick={() => onOpenChat && onOpenChat('Where is my latest order?')}
-            className="hidden md:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.05] hover:bg-white/[0.12] border border-white/15 text-[11px] font-semibold text-white transition-colors"
-          >
-            <MessageSquare className="w-3.5 h-3.5 text-[#E6B84D]" />
-            <span>Ask Brew Buddy</span>
-          </button>
-        </div>
-
-        <button
-          type="button"
-          onClick={onLogout}
-          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#DF020B]/20 hover:bg-[#DF020B] border border-[#DF020B]/40 text-xs font-semibold text-white transition-colors"
-        >
-          <LogOut className="w-3.5 h-3.5" />
-          <span className="hidden sm:inline">Log Out</span>
-        </button>
-      </header>
+      <SubpageHeader
+        activePage="orders"
+        user={user}
+        cartCount={cartCount}
+        cartSubtotal={cartItems.reduce((acc, i) => acc + i.priceValue * i.qty, 0)}
+        onBack={onBack}
+        onOpenProfile={onOpenProfile}
+        onOpenChat={() => onOpenChat && onOpenChat('Where is my latest order?')}
+        onOpenBag={onOpenBag}
+        onLogout={onLogout}
+      />
 
       <main className="relative z-20 max-w-[1260px] mx-auto w-full mt-8 space-y-6">
         <motion.div
@@ -319,6 +289,23 @@ export default function CustomerOrdersPage({
               Linked account: <span className="text-[#E6B84D] font-mono">{user.email}</span>
               {user.phone_e164 ? ` · ${user.phone_e164}` : ' (add your phone in User Info to see legacy SMS orders)'}.
             </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onOpenProfile}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/[0.04] hover:bg-white/[0.1] border border-white/12 text-[11px] text-white/85 transition-colors"
+              >
+                <MapPin className="w-3 h-3 text-[#E6B84D]" />
+                {user.address?.trim() ? (
+                  <span className="truncate max-w-[340px]">
+                    {user.address}
+                    {user.pincode ? ` · PIN ${user.pincode}` : ''}
+                  </span>
+                ) : (
+                  <span className="text-[#E6B84D]">Add delivery address &amp; PIN in User Info →</span>
+                )}
+              </button>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">

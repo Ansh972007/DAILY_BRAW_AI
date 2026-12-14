@@ -100,6 +100,8 @@ class FakeEmailAuthStore:
         email: str,
         full_name: str = "",
         phone_e164: str | None = None,
+        address: str = "",
+        pincode: str = "",
     ) -> tuple[dict, bool]:
         if phone_e164:
             conflict = next(
@@ -117,6 +119,8 @@ class FakeEmailAuthStore:
                 "email": email,
                 "full_name": full_name,
                 "phone_e164": phone_e164,
+                "address": address,
+                "pincode": pincode,
                 "email_verified": True,
                 "email_verified_at": now_iso,
                 "created_at": now_iso,
@@ -129,6 +133,10 @@ class FakeEmailAuthStore:
             existing["full_name"] = full_name
         if phone_e164:
             existing["phone_e164"] = phone_e164
+        if address:
+            existing["address"] = address
+        if pincode:
+            existing["pincode"] = pincode
         existing["email_verified"] = True
         existing["email_verified_at"] = now_iso
         return dict(existing), False
@@ -167,6 +175,8 @@ class FakeEmailAuthStore:
             "email": customer["email"],
             "full_name": customer["full_name"],
             "phone_e164": customer["phone_e164"],
+            "address": customer.get("address", ""),
+            "pincode": customer.get("pincode", ""),
             "email_verified": customer["email_verified"],
         }
 
@@ -178,7 +188,14 @@ class FakeEmailAuthStore:
         return dict(self.customers_by_email[email]) if email in self.customers_by_email else None
 
     def update_customer_profile(
-        self, customer_id: int, *, email: str, full_name: str, phone_e164: str | None = None
+        self,
+        customer_id: int,
+        *,
+        email: str,
+        full_name: str,
+        phone_e164: str | None = None,
+        address: str = "",
+        pincode: str = "",
     ) -> dict:
         if phone_e164:
             conflict = next(
@@ -190,6 +207,8 @@ class FakeEmailAuthStore:
         cust = self.customers_by_email[email]
         cust["full_name"] = full_name
         cust["phone_e164"] = phone_e164
+        cust["address"] = address
+        cust["pincode"] = pincode
         return dict(cust)
 
     def get_orders_for_customer(self, *, email: str, phone_e164: str | None = None) -> list[dict]:
@@ -684,25 +703,54 @@ def test_split_login_signup_profile_orders_and_chat_history() -> None:
         assert r_dup.status_code == 409
         assert r_dup.json()["redirect_to"] == "login"
 
-        # 5. Profile edit updates PostgreSQL record (CSRF required).
+        # 5. Profile edit updates PostgreSQL record (CSRF + address + pincode checked).
         assert client.post("/api/v1/auth/profile", json={"full_name": "Kiran Rao"}).status_code == 403
+        r_bad_pin = client.post(
+            "/api/v1/auth/profile",
+            headers={"X-CSRF-Token": csrf},
+            json={"full_name": "Kiran Rao", "address": "42 Indiranagar, Bengaluru", "pincode": "1234"},
+        )
+        assert r_bad_pin.status_code == 400
+        assert r_bad_pin.json()["field"] == "pincode"
+
         r_prof = client.post(
             "/api/v1/auth/profile",
             headers={"X-CSRF-Token": csrf},
-            json={"full_name": "Kiran Rao", "phone": "9876500011"},
+            json={
+                "full_name": "Kiran Rao",
+                "phone": "9876500011",
+                "address": "42 Indiranagar 100ft Rd, Bengaluru",
+                "pincode": "560038",
+            },
         )
         assert r_prof.status_code == 200
         assert r_prof.json()["customer"]["full_name"] == "Kiran Rao"
         assert r_prof.json()["customer"]["phone_e164"] == "+919876500011"
+        assert r_prof.json()["customer"]["address"] == "42 Indiranagar 100ft Rd, Bengaluru"
+        assert r_prof.json()["customer"]["pincode"] == "560038"
 
-        # 6. Create storefront order + fetch Order History.
+        r_me = client.get("/api/v1/auth/me")
+        assert r_me.status_code == 200
+        assert r_me.json()["customer"]["pincode"] == "560038"
+        assert r_me.json()["customer"]["address"] == "42 Indiranagar 100ft Rd, Bengaluru"
+
+        # 6. Create storefront order (uses saved pincode when omitted, preserves PICKUP) + fetch Order History.
         r_ord = client.post(
             "/api/v1/auth/orders",
             headers={"X-CSRF-Token": csrf},
             json={"items": "Daily Brew Classic Cold Brew x1", "total": 540},
         )
         assert r_ord.status_code == 200
+        assert r_ord.json()["order"]["pincode"] == "560038"
         new_oid = r_ord.json()["order"]["order_id"]
+
+        r_pickup = client.post(
+            "/api/v1/auth/orders",
+            headers={"X-CSRF-Token": csrf},
+            json={"items": "Daily Brew Velvet Mug x1", "total": 1499, "pincode": "PICKUP"},
+        )
+        assert r_pickup.status_code == 200
+        assert r_pickup.json()["order"]["pincode"] == "PICKUP"
 
         r_hist = client.get("/api/v1/auth/my-orders")
         assert r_hist.status_code == 200
@@ -785,6 +833,16 @@ def test_live_postgres_email_otp_roundtrip() -> None:
         assert customer["email"] == test_email
         assert customer["email_verified"] is True
 
+        updated = store.update_customer_profile(
+            int(customer["id"]),
+            email=test_email,
+            full_name="Pytest User Updated",
+            address="12 MG Road, Bengaluru",
+            pincode="560001",
+        )
+        assert updated["address"] == "12 MG Road, Bengaluru"
+        assert updated["pincode"] == "560001"
+
         store.create_auth_session(
             session_token_hash="pytest-sess-hash",
             customer_id=int(customer["id"]),
@@ -793,6 +851,8 @@ def test_live_postgres_email_otp_roundtrip() -> None:
         )
         sess = store.get_auth_session("pytest-sess-hash")
         assert sess is not None and sess["email"] == test_email
+        assert sess["address"] == "12 MG Road, Bengaluru"
+        assert sess["pincode"] == "560001"
         store.revoke_auth_session("pytest-sess-hash")
         assert store.get_auth_session("pytest-sess-hash") is None
 

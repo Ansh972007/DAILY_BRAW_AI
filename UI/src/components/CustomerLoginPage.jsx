@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   Clock,
   Eraser,
+  Hash,
+  Home,
   LogIn,
   Mail,
   Phone,
@@ -45,6 +47,8 @@ export default function CustomerLoginPage({ initialMode = 'login', onBack, onAut
   const [normalizedEmail, setNormalizedEmail] = useState('');
   const [fullName, setFullName] = useState('');
   const [optionalPhone, setOptionalPhone] = useState('');
+  const [optionalAddress, setOptionalAddress] = useState('');
+  const [optionalPincode, setOptionalPincode] = useState('');
   const [otpDigits, setOtpDigits] = useState(['', '', '', '', '', '']);
   const [cooldown, setCooldown] = useState(0);
   const [expiresAtMs, setExpiresAtMs] = useState(0);
@@ -165,6 +169,16 @@ export default function CustomerLoginPage({ initialMode = 'login', onBack, onAut
         } else if (!/^\d{10}$/.test(cleanedPhone)) {
           errs.phone = 'Enter a 10-digit mobile number (e.g. 9876500011) or full E.164 (+919876500011).';
         }
+      }
+
+      const cleanedAddr = optionalAddress.trim().replace(/\s+/g, ' ');
+      if (cleanedAddr && cleanedAddr.length < 6) {
+        errs.address = 'Delivery address should be at least 6 characters (or leave it blank).';
+      }
+
+      const cleanedPin = optionalPincode.trim();
+      if (cleanedPin && !/^\d{6}$/.test(cleanedPin)) {
+        errs.pincode = 'PIN code must be exactly 6 numeric digits (e.g. 560001).';
       }
     }
     return errs;
@@ -298,6 +312,8 @@ export default function CustomerLoginPage({ initialMode = 'login', onBack, onAut
           email: email.trim().toLowerCase(),
           full_name: authMode === 'signup' ? fullName.trim() : '',
           phone: authMode === 'signup' ? optionalPhone.trim() : '',
+          address: authMode === 'signup' ? optionalAddress.trim() : '',
+          pincode: authMode === 'signup' ? optionalPincode.trim() : '',
           intent: authMode,
         }),
       });
@@ -382,6 +398,8 @@ export default function CustomerLoginPage({ initialMode = 'login', onBack, onAut
           email: target,
           full_name: authMode === 'signup' ? fullName.trim() : '',
           phone: authMode === 'signup' ? optionalPhone.trim() : '',
+          address: authMode === 'signup' ? optionalAddress.trim() : '',
+          pincode: authMode === 'signup' ? optionalPincode.trim() : '',
           intent: authMode,
         }),
       });
@@ -448,6 +466,8 @@ export default function CustomerLoginPage({ initialMode = 'login', onBack, onAut
           code: trimmedCode,
           full_name: authMode === 'signup' ? fullName.trim() : '',
           phone: authMode === 'signup' ? optionalPhone.trim() : '',
+          address: authMode === 'signup' ? optionalAddress.trim() : '',
+          pincode: authMode === 'signup' ? optionalPincode.trim() : '',
           intent: authMode,
         }),
       });
@@ -509,7 +529,7 @@ export default function CustomerLoginPage({ initialMode = 'login', onBack, onAut
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-20 max-w-[1380px] mx-auto w-full rounded-full bg-[#0A0B0F]/85 backdrop-blur-2xl border border-white/10 shadow-[0_16px_45px_rgba(0,0,0,0.72)] px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3"
+        className="relative z-20 max-w-[1380px] mx-auto w-full rounded-full bg-[#090A0F]/88 backdrop-blur-2xl border border-white/[0.12] shadow-[0_18px_50px_rgba(0,0,0,0.75),inset_0_1px_0_rgba(255,255,255,0.08)] px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3"
       >
         <button
           type="button"
@@ -798,6 +818,83 @@ export default function CustomerLoginPage({ initialMode = 'login', onBack, onAut
                         <p className="mt-1.5 text-[11px] text-[#ff8f94] flex items-center gap-1.5">
                           <AlertCircle className="w-3.5 h-3.5 shrink-0" />
                           <span>{fieldErrors.phone}</span>
+                        </p>
+                      )}
+
+                      <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="sm:col-span-2">
+                          <label
+                            htmlFor="optional-address-input"
+                            className="block text-[11px] uppercase tracking-wider text-[#D9D9D9]/70 mb-1.5"
+                          >
+                            Delivery Address (Optional)
+                          </label>
+                          <div className="relative">
+                            <Home
+                              className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 ${
+                                fieldErrors.address ? 'text-[#ff5c63]' : 'text-[#D9D9D9]/45'
+                              }`}
+                            />
+                            <input
+                              id="optional-address-input"
+                              type="text"
+                              autoComplete="street-address"
+                              value={optionalAddress}
+                              onChange={(e) => {
+                                setOptionalAddress(e.target.value);
+                                setFieldErrors((p) => ({ ...p, address: '' }));
+                                setError('');
+                              }}
+                              placeholder="Indiranagar, Bengaluru"
+                              aria-invalid={Boolean(fieldErrors.address)}
+                              className={`w-full pl-10 pr-3 py-3 rounded-2xl bg-black/55 border text-sm text-white placeholder:text-white/30 focus:outline-none transition-colors ${
+                                fieldErrors.address
+                                  ? 'border-[#DF020B] ring-2 ring-[#DF020B]/25'
+                                  : 'border-white/15 focus:border-[#E6B84D]'
+                              }`}
+                            />
+                          </div>
+                        </div>
+
+                        <div>
+                          <label
+                            htmlFor="optional-pincode-input"
+                            className="block text-[11px] uppercase tracking-wider text-[#D9D9D9]/70 mb-1.5"
+                          >
+                            PIN Code
+                          </label>
+                          <div className="relative">
+                            <Hash
+                              className={`w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 ${
+                                fieldErrors.pincode ? 'text-[#ff5c63]' : 'text-[#D9D9D9]/45'
+                              }`}
+                            />
+                            <input
+                              id="optional-pincode-input"
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={6}
+                              value={optionalPincode}
+                              onChange={(e) => {
+                                setOptionalPincode(e.target.value.replace(/\D/g, '').slice(0, 6));
+                                setFieldErrors((p) => ({ ...p, pincode: '' }));
+                                setError('');
+                              }}
+                              placeholder="560038"
+                              aria-invalid={Boolean(fieldErrors.pincode)}
+                              className={`w-full pl-8 pr-3 py-3 rounded-2xl bg-black/55 border text-sm font-mono text-[#E6B84D] placeholder:text-white/30 focus:outline-none transition-colors ${
+                                fieldErrors.pincode
+                                  ? 'border-[#DF020B] ring-2 ring-[#DF020B]/25'
+                                  : 'border-white/15 focus:border-[#E6B84D]'
+                              }`}
+                            />
+                          </div>
+                        </div>
+                      </div>
+                      {(fieldErrors.address || fieldErrors.pincode) && (
+                        <p className="mt-1.5 text-[11px] text-[#ff8f94] flex items-center gap-1.5">
+                          <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                          <span>{fieldErrors.address || fieldErrors.pincode}</span>
                         </p>
                       )}
                     </div>

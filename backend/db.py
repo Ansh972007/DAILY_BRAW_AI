@@ -76,6 +76,8 @@ CREATE TABLE IF NOT EXISTS customers (
   country_code TEXT NOT NULL DEFAULT '',
   national_format TEXT NOT NULL DEFAULT '',
   full_name TEXT NOT NULL DEFAULT '',
+  address TEXT NOT NULL DEFAULT '',
+  pincode TEXT NOT NULL DEFAULT '',
   email_verified BOOLEAN NOT NULL DEFAULT FALSE,
   email_verified_at TIMESTAMPTZ,
   phone_verified BOOLEAN NOT NULL DEFAULT FALSE,
@@ -85,6 +87,8 @@ CREATE TABLE IF NOT EXISTS customers (
 );
 
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS email TEXT;
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS address TEXT NOT NULL DEFAULT '';
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS pincode TEXT NOT NULL DEFAULT '';
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS email_verified BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE customers ADD COLUMN IF NOT EXISTS email_verified_at TIMESTAMPTZ;
 ALTER TABLE customers ALTER COLUMN phone_e164 DROP NOT NULL;
@@ -585,7 +589,7 @@ class PostgresStore:
             with conn.cursor() as cur:
                 cur.execute(
                     """
-                    SELECT id, email, full_name, phone_e164,
+                    SELECT id, email, full_name, phone_e164, address, pincode,
                            email_verified, email_verified_at, created_at, updated_at
                     FROM customers
                     WHERE email = %s
@@ -608,9 +612,13 @@ class PostgresStore:
         email: str,
         full_name: str,
         phone_e164: str | None = None,
+        address: str = "",
+        pincode: str = "",
     ) -> dict[str, Any]:
-        """Update full_name and optional phone_e164 for an authenticated customer."""
+        """Update full_name, optional phone_e164, address, and pincode for an authenticated customer."""
         clean_phone = phone_e164.strip() if phone_e164 else None
+        clean_address = address.strip()
+        clean_pincode = pincode.strip()
         try:
             with self.pool.connection() as conn:
                 with conn.cursor() as cur:
@@ -628,12 +636,14 @@ class PostgresStore:
                         UPDATE customers
                         SET full_name = %s,
                             phone_e164 = %s,
+                            address = %s,
+                            pincode = %s,
                             updated_at = NOW()
                         WHERE id = %s AND email = %s
-                        RETURNING id, email, full_name, phone_e164,
+                        RETURNING id, email, full_name, phone_e164, address, pincode,
                                   email_verified, email_verified_at, created_at, updated_at
                         """,
-                        (full_name, clean_phone, customer_id, email),
+                        (full_name, clean_phone, clean_address, clean_pincode, customer_id, email),
                     )
                     row = dict(cur.fetchone())
                 conn.commit()
@@ -786,9 +796,13 @@ class PostgresStore:
         email: str,
         full_name: str = "",
         phone_e164: str | None = None,
+        address: str = "",
+        pincode: str = "",
     ) -> tuple[dict[str, Any], bool]:
         """Find or create a customer by unique normalized email and mark email_verified=TRUE."""
         clean_phone = phone_e164.strip() if phone_e164 else None
+        clean_address = address.strip()
+        clean_pincode = pincode.strip()
         try:
             with self.pool.connection() as conn:
                 with conn.cursor() as cur:
@@ -808,20 +822,22 @@ class PostgresStore:
                     cur.execute(
                         """
                         INSERT INTO customers (
-                            email, full_name, phone_e164,
+                            email, full_name, phone_e164, address, pincode,
                             email_verified, email_verified_at, updated_at
                         )
-                        VALUES (%s, %s, %s, TRUE, NOW(), NOW())
+                        VALUES (%s, %s, %s, %s, %s, TRUE, NOW(), NOW())
                         ON CONFLICT (email) WHERE email IS NOT NULL DO UPDATE SET
                             full_name = COALESCE(NULLIF(EXCLUDED.full_name, ''), customers.full_name),
                             phone_e164 = COALESCE(NULLIF(EXCLUDED.phone_e164, ''), customers.phone_e164),
+                            address = COALESCE(NULLIF(EXCLUDED.address, ''), customers.address),
+                            pincode = COALESCE(NULLIF(EXCLUDED.pincode, ''), customers.pincode),
                             email_verified = TRUE,
                             email_verified_at = NOW(),
                             updated_at = NOW()
-                        RETURNING id, email, full_name, phone_e164,
+                        RETURNING id, email, full_name, phone_e164, address, pincode,
                                   email_verified, email_verified_at, created_at
                         """,
-                        (email, full_name, clean_phone),
+                        (email, full_name, clean_phone, clean_address, clean_pincode),
                     )
                     row = dict(cur.fetchone())
                 conn.commit()
@@ -859,7 +875,7 @@ class PostgresStore:
                     """
                     SELECT s.session_token_hash, s.csrf_token, s.expires_at, s.revoked_at,
                            c.id AS customer_id, c.email, c.full_name,
-                           c.phone_e164, c.email_verified,
+                           c.phone_e164, c.address, c.pincode, c.email_verified,
                            c.email_verified_at, c.created_at
                     FROM auth_sessions s
                     JOIN customers c ON c.id = s.customer_id

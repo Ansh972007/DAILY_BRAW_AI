@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Coffee, Minus, Plus, ShoppingBag } from 'lucide-react';
 
@@ -51,6 +51,12 @@ export default function AddToCartControl({
   const [direction, setDirection] = useState(1);
   const [squashNonce, setSquashNonce] = useState(0);
   const timerRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
 
   const handleInitialAdd = (e) => {
     e.stopPropagation();
