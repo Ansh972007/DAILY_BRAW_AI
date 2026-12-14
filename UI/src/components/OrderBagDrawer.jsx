@@ -111,6 +111,9 @@ export default function OrderBagDrawer({
   const [cardCvv, setCardCvv] = useState('');
   const [selectedBank, setSelectedBank] = useState('HDFC Bank');
   const [checkoutNote, setCheckoutNote] = useState('');
+  const [promoInput, setPromoInput] = useState('');
+  const [appliedPromo, setAppliedPromo] = useState('');
+  const [promoError, setPromoError] = useState('');
 
   const [orderPlaced, setOrderPlaced] = useState(null);
   const [postOrderNote, setPostOrderNote] = useState('');
@@ -173,12 +176,37 @@ export default function OrderBagDrawer({
   }, [isOpen]);
 
   const subtotal = items.reduce((acc, item) => acc + item.priceValue * item.qty, 0);
+  const promoDiscount =
+    appliedPromo === 'BREW15'
+      ? Math.min(300, Math.round(subtotal * 0.15))
+      : appliedPromo === 'DAILY10'
+      ? Math.min(150, Math.round(subtotal * 0.1))
+      : 0;
+  const discountedSubtotal = Math.max(0, subtotal - promoDiscount);
   const totalCount = items.reduce((acc, item) => acc + item.qty, 0);
-  const remainingForFree = Math.max(0, FREE_SHIPPING_THRESHOLD - subtotal);
-  const shippingProgress = Math.min(100, Math.round((subtotal / FREE_SHIPPING_THRESHOLD) * 100));
+  const remainingForFree = Math.max(0, FREE_SHIPPING_THRESHOLD - discountedSubtotal);
+  const shippingProgress = Math.min(
+    100,
+    Math.round((discountedSubtotal / FREE_SHIPPING_THRESHOLD) * 100)
+  );
   const deliveryFee =
     items.length === 0 || fulfillment === 'pickup' || remainingForFree === 0 ? 0 : 49;
-  const grandTotal = subtotal + deliveryFee;
+  const grandTotal = Math.max(0, discountedSubtotal + deliveryFee);
+
+  const handleApplyPromo = (rawCode) => {
+    const code = (rawCode ?? promoInput).trim().toUpperCase();
+    setPromoError('');
+    if (!code) {
+      setPromoError('Enter BREW15 or DAILY10 to apply a discount.');
+      return;
+    }
+    if (code === 'BREW15' || code === 'DAILY10') {
+      setAppliedPromo(code);
+      setPromoInput(code);
+      return;
+    }
+    setPromoError(`"${code}" is not valid. Try BREW15 (15% off) or DAILY10 (10% off).`);
+  };
 
   const resolvePaymentSummary = () => {
     if (paymentMode === 'upi') {
@@ -229,7 +257,8 @@ export default function OrderBagDrawer({
       fulfillment === 'pickup'
         ? 'Daily Brew Roastery Café Counter'
         : deliveryAddress.trim() || currentUser?.address || '';
-    const cleanNote = checkoutNote.trim();
+    const promoTag = appliedPromo ? `Promo ${appliedPromo} (-${formatINR(promoDiscount)})` : '';
+    const cleanNote = [checkoutNote.trim(), promoTag].filter(Boolean).join(' · ').slice(0, 300);
 
     if (currentUser) {
       try {
@@ -265,6 +294,8 @@ export default function OrderBagDrawer({
         setPostNoteSavedMsg('');
         setPostNoteError('');
         setCheckoutNote('');
+        setAppliedPromo('');
+        setPromoInput('');
         setCardNumber('');
         setCardCvv('');
         setOrderPlaced({
@@ -953,9 +984,63 @@ export default function OrderBagDrawer({
                     )}
                   </div>
 
-                  {/* Additional Note / Customization Input */}
-                  <div className="rounded-2xl bg-[#0B0D14]/90 border border-white/12 p-3.5 space-y-1.5">
-                    <label htmlFor="checkout-note" className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#E6B84D]">
+                  {/* Promo Code & Additional Note */}
+                  <div className="rounded-2xl bg-[#0B0D14]/90 border border-white/12 p-3.5 space-y-2.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#E6B84D]">
+                        <Sparkles className="w-3 h-3" /> Promo Code
+                      </span>
+                      {!appliedPromo && (
+                        <button
+                          type="button"
+                          onClick={() => handleApplyPromo('BREW15')}
+                          className="text-[10px] font-mono text-emerald-300 hover:underline"
+                        >
+                          Tap to apply BREW15 (15% off)
+                        </button>
+                      )}
+                    </div>
+
+                    {appliedPromo ? (
+                      <div className="flex items-center justify-between rounded-xl bg-emerald-500/12 border border-emerald-400/40 px-3 py-2 text-xs">
+                        <span className="text-emerald-200 font-mono">
+                          <strong>{appliedPromo}</strong> applied (-{formatINR(promoDiscount)})
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAppliedPromo('');
+                            setPromoInput('');
+                          }}
+                          className="text-[10px] uppercase font-bold text-white/75 hover:text-white"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <input
+                          type="text"
+                          value={promoInput}
+                          onChange={(e) => {
+                            setPromoInput(e.target.value.toUpperCase());
+                            setPromoError('');
+                          }}
+                          placeholder="BREW15 or DAILY10"
+                          className="flex-1 px-3 py-2 rounded-xl bg-black/50 border border-white/10 focus:border-[#E6B84D] text-xs font-mono uppercase text-white placeholder:text-white/30 focus:outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => handleApplyPromo()}
+                          className="px-3.5 py-2 rounded-xl bg-[#E6B84D]/20 hover:bg-[#E6B84D] text-[#E6B84D] hover:text-[#050507] border border-[#E6B84D]/45 text-xs font-bold transition-colors"
+                        >
+                          Apply
+                        </button>
+                      </div>
+                    )}
+                    {promoError && <p className="text-[11px] text-[#ff8f94]">{promoError}</p>}
+
+                    <label htmlFor="checkout-note" className="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#E6B84D] pt-1">
                       <MessageSquare className="w-3 h-3" /> Additional Request (Optional)
                     </label>
                     <input
@@ -975,6 +1060,12 @@ export default function OrderBagDrawer({
                       <span>Subtotal ({totalCount} {totalCount === 1 ? 'item' : 'items'})</span>
                       <span>{formatINR(subtotal)}</span>
                     </div>
+                    {promoDiscount > 0 && (
+                      <div className="flex justify-between text-emerald-300 text-xs font-mono">
+                        <span>Promo ({appliedPromo})</span>
+                        <span>-{formatINR(promoDiscount)}</span>
+                      </div>
+                    )}
                     <div className="flex justify-between text-[#D9D9D9]/70">
                       <span>{fulfillment === 'pickup' ? 'Café Pickup Fee' : 'Cold-Chain Dispatch'}</span>
                       <span>{deliveryFee === 0 ? 'FREE' : formatINR(deliveryFee)}</span>

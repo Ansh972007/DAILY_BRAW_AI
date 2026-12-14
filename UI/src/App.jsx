@@ -19,10 +19,24 @@ import CustomerProfilePage from './components/CustomerProfilePage';
 import CustomerOrdersPage from './components/CustomerOrdersPage';
 import NotificationBanner from './components/NotificationBanner';
 import BrewBuddyPage from './components/BrewBuddyPage';
+import CatalogSearchModal from './components/CatalogSearchModal';
 
 function readCsrfCookie() {
   const match = document.cookie.match(/(?:^|;\s*)db_csrf=([^;]+)/);
   return match ? decodeURIComponent(match[1]) : '';
+}
+
+const CART_STORAGE_KEY = 'db_cart_items_v1';
+
+function loadPersistedCart() {
+  try {
+    const raw = window.localStorage.getItem(CART_STORAGE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
 }
 
 export default function App() {
@@ -30,15 +44,24 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [csrfToken, setCsrfToken] = useState('');
   const [inspectedPayload, setInspectedPayload] = useState(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [bagOpen, setBagOpen] = useState(false);
   const [chatInitialPrompt, setChatInitialPrompt] = useState('');
-  const [cartItems, setCartItems] = useState([]);
+  const [cartItems, setCartItems] = useState(loadPersistedCart);
   const [bagToast, setBagToast] = useState(null);
   const [authNotice, setAuthNotice] = useState(null);
   const [orderRefreshKey, setOrderRefreshKey] = useState(0);
   const [notifRefreshKey, setNotifRefreshKey] = useState(0);
   const [latestSavedOrder, setLatestSavedOrder] = useState(null);
   const progressRef = useRef(null);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+    } catch {
+      // ignore storage quota errors
+    }
+  }, [cartItems]);
 
   useEffect(() => {
     if (page !== 'landing' || !authNotice) return;
@@ -436,6 +459,7 @@ export default function App() {
       <NotificationBanner notification={authNotice} onDismiss={() => setAuthNotice(null)} />
       <FloatingPillNavbar
         onOpenInspector={(payload) => openInspector(payload || { mode: 'collection', collectionIdx: 0 })}
+        onOpenSearch={() => setSearchOpen(true)}
         cartCount={cartCount}
         cartSubtotal={cartSubtotal}
         onOpenBag={() => setBagOpen(true)}
@@ -471,7 +495,12 @@ export default function App() {
           cartItems={cartItems}
           onUpdateQty={updateCartQty}
         />
-        <CraftAndOriginsSection onInspect={openInspector} />
+        <CraftAndOriginsSection
+          onInspect={openInspector}
+          onAddToCart={addToCart}
+          cartItems={cartItems}
+          onUpdateQty={updateCartQty}
+        />
         <StickyMenuSection
           onInspect={openInspector}
           onAddToCart={addToCart}
@@ -493,6 +522,11 @@ export default function App() {
             setPage(mode === 'signup' ? 'signup' : 'login');
             window.scrollTo({ top: 0, behavior: 'auto' });
           }}
+          onOpenOrders={() => {
+            setPage(currentUser ? 'orders' : 'login');
+            window.scrollTo({ top: 0, behavior: 'auto' });
+          }}
+          onOpenChat={(q = '') => openChatPage(q)}
           onNotify={(type, title, message) =>
             setAuthNotice({
               id: `club-${Date.now()}`,
@@ -504,6 +538,16 @@ export default function App() {
           onNotificationAdded={() => setNotifRefreshKey((k) => k + 1)}
         />
       </main>
+
+      <CatalogSearchModal
+        isOpen={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        cartItems={cartItems}
+        onAddToCart={addToCart}
+        onUpdateQty={updateCartQty}
+        onInspectItem={openInspector}
+        onAskBuddy={(q) => openChatPage(q)}
+      />
 
       <ProductInspectorModal
         initialPayload={inspectedPayload}

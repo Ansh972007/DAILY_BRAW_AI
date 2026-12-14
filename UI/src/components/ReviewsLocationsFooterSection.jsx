@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { MapPin, ArrowUpRight, Check, Copy, AlertCircle, Mail, LogIn, XCircle } from 'lucide-react';
+import { MapPin, ArrowUpRight, Check, Copy, AlertCircle, Mail, LogIn, XCircle, Star, MessageSquarePlus } from 'lucide-react';
 import { COMMUNITY_REVIEWS, LOCATIONS_LIST } from '../data/covaCoffeeData';
 import FluidShaderBackground from './FluidShaderBackground';
 import SectionBackdropFX from './SectionBackdropFX';
@@ -16,12 +16,27 @@ function readCsrfCookieClient() {
   return match ? decodeURIComponent(match[1]) : '';
 }
 
+const REVIEWS_STORAGE_KEY = 'db_custom_reviews_v1';
+
+function loadSavedReviews() {
+  try {
+    const raw = window.localStorage.getItem(REVIEWS_STORAGE_KEY);
+    if (!raw) return COMMUNITY_REVIEWS;
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) && parsed.length > 0 ? parsed : COMMUNITY_REVIEWS;
+  } catch {
+    return COMMUNITY_REVIEWS;
+  }
+}
+
 export default function ReviewsLocationsFooterSection({
   onInspect,
   currentUser = null,
   csrfToken = '',
   onUserUpdated,
   onOpenLogin,
+  onOpenOrders,
+  onOpenChat,
   onNotify,
   onNotificationAdded,
 }) {
@@ -31,6 +46,12 @@ export default function ReviewsLocationsFooterSection({
   const [subError, setSubError] = useState('');
   const [subSuccess, setSubSuccess] = useState('');
   const [copiedEmail, setCopiedEmail] = useState(false);
+  const [reviews, setReviews] = useState(loadSavedReviews);
+  const [reviewFormOpen, setReviewFormOpen] = useState(false);
+  const [reviewName, setReviewName] = useState(currentUser?.full_name || '');
+  const [reviewDrink, setReviewDrink] = useState('Classic Cold Brew 6-Pack');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewQuote, setReviewQuote] = useState('');
 
   useEffect(() => {
     if (currentUser?.is_subscribed && currentUser?.email) {
@@ -45,6 +66,39 @@ export default function ReviewsLocationsFooterSection({
     navigator.clipboard?.writeText('support@dailybrew.in').catch(() => {});
     setCopiedEmail(true);
     setTimeout(() => setCopiedEmail(false), 2000);
+  };
+
+  const handleSubmitReview = (e) => {
+    e.preventDefault();
+    const author = (reviewName || currentUser?.full_name || '').trim();
+    const quote = reviewQuote.trim();
+    if (author.length < 2 || quote.length < 8) {
+      onNotify &&
+        onNotify('error', 'Review Incomplete', 'Please enter your name and at least a short coffee review.');
+      return;
+    }
+    const initials = author
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((w) => w[0]?.toUpperCase() || '')
+      .join('') || 'DB';
+    const nextEntry = {
+      name: author,
+      role: `${reviewDrink} · ${currentUser ? 'Verified Member' : 'Purist Review'}`,
+      initials,
+      quote,
+      rating: reviewRating,
+    };
+    const nextList = [nextEntry, ...reviews].slice(0, 6);
+    setReviews(nextList);
+    try {
+      window.localStorage.setItem(REVIEWS_STORAGE_KEY, JSON.stringify(nextList));
+    } catch {
+      // ignore storage quota errors
+    }
+    setReviewQuote('');
+    setReviewFormOpen(false);
+    onNotify && onNotify('success', 'Review Published', 'Thanks for sharing your ritual with the Daily Brew community!');
   };
 
   const handleSubscribe = async (e) => {
@@ -149,20 +203,113 @@ export default function ReviewsLocationsFooterSection({
       <section className="relative w-full bg-[#090A0D] border-y border-white/[0.07] py-20 sm:py-28 px-4 sm:px-8 overflow-hidden">
         <SectionBackdropFX variant="collection" />
         <div className="relative z-10 max-w-[1380px] mx-auto">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
             <div>
               <SectionEyebrow label="FROM OUR COMMUNITY" dotColor="#DF020B" />
               <h2 className="mt-4 font-condensed uppercase text-5xl sm:text-7xl text-white leading-[0.88]">
                 <BlurRevealText text="LOVED BY BLACK COFFEE PURISTS." />
               </h2>
             </div>
-            <span className="text-xs text-[#D9D9D9]/55">Real mornings, real rituals</span>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-[#D9D9D9]/55 hidden sm:inline">Real mornings, real rituals</span>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!reviewName && currentUser?.full_name) setReviewName(currentUser.full_name);
+                  setReviewFormOpen((v) => !v);
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-[#E6B84D]/15 hover:bg-[#E6B84D] border border-[#E6B84D]/50 text-xs font-bold text-[#FDE68A] hover:text-[#050507] transition-colors"
+              >
+                <MessageSquarePlus className="w-3.5 h-3.5" />
+                <span>{reviewFormOpen ? 'Close Form' : 'Write a Review'}</span>
+              </button>
+            </div>
           </div>
 
+          <AnimatePresence>
+            {reviewFormOpen && (
+              <motion.form
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                onSubmit={handleSubmitReview}
+                className="mb-8 rounded-3xl bg-[#101420] border border-[#E6B84D]/45 p-6 space-y-4 shadow-[0_20px_60px_rgba(0,0,0,0.75)]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="text-xs font-mono uppercase tracking-wider text-[#E6B84D] font-bold">
+                    Share Your Daily Brew Experience
+                  </div>
+                  <div className="flex items-center gap-1">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setReviewRating(star)}
+                        aria-label={`Rate ${star} stars`}
+                        className="p-1"
+                      >
+                        <Star
+                          className={`w-4 h-4 ${
+                            star <= reviewRating ? 'text-[#E6B84D] fill-[#E6B84D]' : 'text-white/25'
+                          }`}
+                        />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="text"
+                    required
+                    value={reviewName}
+                    onChange={(e) => setReviewName(e.target.value)}
+                    placeholder="Your Name"
+                    className="px-4 py-2.5 rounded-xl bg-black/55 border border-white/15 focus:border-[#E6B84D] text-xs text-white focus:outline-none"
+                  />
+                  <select
+                    value={reviewDrink}
+                    onChange={(e) => setReviewDrink(e.target.value)}
+                    className="px-4 py-2.5 rounded-xl bg-black/55 border border-white/15 focus:border-[#E6B84D] text-xs text-white focus:outline-none"
+                  >
+                    <option value="Classic Cold Brew 6-Pack">Classic Cold Brew 6-Pack</option>
+                    <option value="Hazelnut Cold Brew 6-Pack">Hazelnut Cold Brew 6-Pack</option>
+                    <option value="Roasted Arabica Beans 250g">Roasted Arabica Beans 250g</option>
+                    <option value="Custom Craft Coffee">Custom Craft Coffee</option>
+                    <option value="Daily Brew Instant Coffee">Daily Brew Instant Coffee</option>
+                  </select>
+                </div>
+                <textarea
+                  rows={2}
+                  required
+                  maxLength={240}
+                  value={reviewQuote}
+                  onChange={(e) => setReviewQuote(e.target.value)}
+                  placeholder="How does your morning brew taste?"
+                  className="w-full px-4 py-2.5 rounded-xl bg-black/55 border border-white/15 focus:border-[#E6B84D] text-xs text-white focus:outline-none"
+                />
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setReviewFormOpen(false)}
+                    className="px-4 py-2 rounded-full bg-white/[0.06] text-xs text-white/75"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-full bg-[#E6B84D] text-[#050507] text-xs font-bold"
+                  >
+                    Publish Review
+                  </button>
+                </div>
+              </motion.form>
+            )}
+          </AnimatePresence>
+
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {COMMUNITY_REVIEWS.map((rev) => (
+            {reviews.map((rev, idx) => (
               <TiltSpotlightCard
-                key={rev.name}
+                key={`${rev.name}-${idx}`}
                 className="rounded-3xl bg-[#0D0E12] border border-white/[0.08] p-7 flex flex-col justify-between min-h-[260px]"
               >
                 <div>
@@ -171,7 +318,7 @@ export default function ReviewsLocationsFooterSection({
                       &ldquo;
                     </span>
                     <span className="px-3 py-1 rounded-full bg-[#E6B84D]/15 border border-[#E6B84D]/40 text-[#E6B84D] text-[11px] font-bold">
-                      ★ 5 / 5
+                      ★ {rev.rating || 5} / 5
                     </span>
                   </div>
                   <p className="text-sm text-[#D9D9D9]/85 leading-relaxed">{rev.quote}</p>
@@ -225,7 +372,7 @@ export default function ReviewsLocationsFooterSection({
                   </div>
                   <button
                     type="button"
-                    onClick={() => onInspect && onInspect(0)}
+                    onClick={() => onInspect && onInspect({ mode: 'collection', collectionIdx: 0 })}
                     aria-label={`Inspect ${loc.name}`}
                     className="w-10 h-10 rounded-full border border-white/15 group-hover:bg-[#DF020B] group-hover:border-[#DF020B] text-white flex items-center justify-center transition-colors"
                   >
@@ -412,12 +559,32 @@ export default function ReviewsLocationsFooterSection({
 
           <div>
             <div className="text-[11px] uppercase tracking-widest text-white/40 font-semibold mb-3">
-              Social
+              Customer Care
             </div>
             <ul className="space-y-2 text-xs text-[#D9D9D9]/75">
-              <li><a href="#hero" className="inline-flex items-center gap-1 hover:text-[#DF020B] transition-colors">Instagram <ArrowUpRight className="w-3 h-3 opacity-60" /></a></li>
-              <li><a href="#hero" className="inline-flex items-center gap-1 hover:text-[#DF020B] transition-colors">TikTok <ArrowUpRight className="w-3 h-3 opacity-60" /></a></li>
-              <li><a href="#hero" className="inline-flex items-center gap-1 hover:text-[#DF020B] transition-colors">Discord <ArrowUpRight className="w-3 h-3 opacity-60" /></a></li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onOpenOrders && onOpenOrders()}
+                  className="inline-flex items-center gap-1 hover:text-[#E6B84D] transition-colors"
+                >
+                  Track Your Order <ArrowUpRight className="w-3 h-3 opacity-60" />
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={() => onOpenChat && onOpenChat('Where is my order?')}
+                  className="inline-flex items-center gap-1 hover:text-[#E6B84D] transition-colors"
+                >
+                  Ask Brew Buddy AI <ArrowUpRight className="w-3 h-3 opacity-60" />
+                </button>
+              </li>
+              <li>
+                <a href="#craft" className="inline-flex items-center gap-1 hover:text-[#E6B84D] transition-colors">
+                  Custom Craft Coffee <ArrowUpRight className="w-3 h-3 opacity-60" />
+                </a>
+              </li>
             </ul>
           </div>
 

@@ -98,6 +98,11 @@ function buildUnifiedCatalog() {
 export const UNIFIED_CATALOG_ITEMS = buildUnifiedCatalog();
 
 const KEYWORD_IMAGE_RULES = [
+  { test: /olive\s*field|emerald/i, id: 'emerald-vessel' },
+  { test: /lavender\s*mist|aqua/i, id: 'instant-value-duo' },
+  { test: /caramel\s*crema|caramel|orange/i, id: 'iced-caramel-chill' },
+  { test: /burgundy\s*reserve|morning\s+ritual|vietnam/i, id: 'morning-ritual-combo' },
+  { test: /matte\s*black\s*088|kofee|smoke|classic\s+cold\s+brew/i, id: 'classic-cold-brew-6pk' },
   { test: /hazelnut/i, id: 'hazelnut-cold-brew-6pk' },
   { test: /instant\s+coffee\s+value\s+duo|instant\s+duo/i, id: 'instant-duo' },
   { test: /instant/i, id: 'instant-coffee-pack' },
@@ -107,15 +112,10 @@ const KEYWORD_IMAGE_RULES = [
   { test: /coarse/i, id: 'beans-coarse-250g' },
   { test: /filter\s+grind|floral/i, id: 'floral-blue-vessel' },
   { test: /bean|arabica|250g|whole/i, id: 'beans-whole-250g' },
-  { test: /emerald/i, id: 'emerald-vessel' },
   { test: /icerocks|ice\s*rocks/i, id: 'icerocks-duo' },
   { test: /collector|all-in-one|goulu/i, id: 'collector-box' },
-  { test: /morning\s+ritual|vietnam/i, id: 'morning-ritual-combo' },
   { test: /iced\s+black|noir|4-pack/i, id: 'iced-noir-starter' },
-  { test: /caramel|orange/i, id: 'iced-caramel-chill' },
   { test: /terracotta|botanical/i, id: 'terracotta-edition' },
-  { test: /aqua/i, id: 'instant-value-duo' },
-  { test: /kofee|smoke|classic\s+cold\s+brew/i, id: 'classic-cold-brew-6pk' },
 ];
 
 export function resolveCatalogItemForTitle(rawTitle, fallbackPrice = 540) {

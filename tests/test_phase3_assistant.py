@@ -139,3 +139,61 @@ def test_concurrent_multi_user_sessions_and_rate_limit() -> None:
                 assert returned_sessions == {f"sess-{i}" for i in range(6)}
 
     asyncio.run(run_concurrent())
+
+
+def test_key_shelf_discovers_and_invokes_openrouter_backup(monkeypatch: pytest.MonkeyPatch) -> None:
+    import httpx
+
+    monkeypatch.setattr("backend.key_shelf.load_dotenv", lambda *a, **k: False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-test-key")
+    monkeypatch.setenv("OPENROUTER_MODEL", "openrouter/free")
+
+    captured: dict = {}
+
+    class _FakeResp:
+        def raise_for_status(self) -> None:
+            return None
+
+        def json(self) -> dict:
+            return {
+                "choices": [{"message": {"content": "Classic Cold Brew costs ₹540."}}],
+                "usage": {"prompt_tokens": 90, "completion_tokens": 11},
+            }
+
+    class _FakeAsyncClient:
+        def __init__(self, *args, **kwargs) -> None:
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args) -> None:
+            return None
+
+        async def post(self, url: str, *, headers: dict, json: dict):
+            captured["url"] = url
+            captured["headers"] = headers
+            captured["json"] = json
+            return _FakeResp()
+
+    monkeypatch.setattr(httpx, "AsyncClient", _FakeAsyncClient)
+
+    shelf = KeyShelf()
+    summary = shelf.configured_slot_summary()
+    assert len(summary) == 1
+    assert summary[0]["provider"] == "openrouter"
+    assert summary[0]["model_id"] == "openrouter/free"
+    assert "sk-or-test-key" not in str(summary)
+
+    result = asyncio.run(shelf.generate_with_failover("System", "How much?", preferred_tier="fast"))
+    assert result["model_used"] == "openrouter/free"
+    assert result["slot_used"] == "openrouter-backup"
+    assert result["answer"] == "Classic Cold Brew costs ₹540."
+    assert result["input_tokens"] == 90
+    assert result["output_tokens"] == 11
+    assert captured["url"] == "https://openrouter.ai/api/v1/chat/completions"
+    assert captured["headers"]["Authorization"] == "Bearer sk-or-test-key"
+    assert captured["json"]["model"] == "openrouter/free"

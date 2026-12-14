@@ -122,3 +122,15 @@ This file is updated only when those events actually happen. Entries below are *
   3. Persist timestamped notifications (`user_notifications`), surface a luminous Bell Drawer + Floating Toast (`NotificationBellMenu.jsx`, `NotificationBanner.jsx`, `notificationTemplates.js`), and upgrade Order History into a high-contrast **Master-Detail Order Studio** with stacked item thumbnails & spotlight pedestals (`CustomerOrdersPage.jsx`).
   4. Replace the loading curtain with a lag-free transparent 2D `<canvas>` coffee-bean aperture over `#000000` with a `#000000` center crease and `DAILY BREW` reveal (`BrandIntroCurtain.jsx`), and apply the owner-supplied `Morning Brew est 2015` circular emblem as browser favicon (`UI/public/favicon.png`, `UI/public/favicon.ico`, `UI/index.html`).
 - **Impact:** Verified with `.\.venv\Scripts\python.exe -m pytest -v` (`30 passed`) and `Push-Location UI; npm run build; Pop-Location` (`1964 modules`).
+
+### Override — 2026-12-14 — OpenRouter Backup, Custom Craft Coffee Studio, Luminous Notifications, Visual Story Cinema & Spotlight Menu
+
+- **Task:** Final pre-submission storefront visual polish and multi-provider LLM resilience
+- **Owner reviews & decisions:**
+  1. Add **OpenRouter (`openrouter-backup`, `openrouter/free`)** as an authenticated OpenAI-compatible failover slot in `backend/key_shelf.py` alongside `gemini-fast` and `gemini-strong`.
+  2. Replace static/text-only storefront sections with interactive visual experiences:
+     - **Clear Luminous Notification Banner & Bell Menu** (`NotificationBanner.jsx`, `NotificationBellMenu.jsx`, `notificationTemplates.js`).
+     - **Interactive 5-Step Custom Craft Coffee Studio** (`CraftAndOriginsSection.jsx`) synced with 360° vessel colorways and direct bag checkout.
+     - **4-Chapter Story Cinema & Visual Experience Vignettes** (`ExperienceAndSpotlightSection.jsx`) + **Visual Spotlight Menu Cards** (`StickyMenuSection.jsx`) resolving real product photography per item instead of stale tab fallbacks.
+     - **Global Search Modal** (`CatalogSearchModal.jsx`), **`localStorage` Bag Persistence + `BREW15`/`DAILY10` Promo Codes** (`OrderBagDrawer.jsx`), and **Community Review Composer** (`ReviewsLocationsFooterSection.jsx`).
+- **Impact:** Verified with `.\.venv\Scripts\python.exe -m pytest -v` (`31 passed`) and `Push-Location UI; npm run build; Pop-Location` (`1965 modules`).

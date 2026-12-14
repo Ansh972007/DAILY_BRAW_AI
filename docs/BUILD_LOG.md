@@ -139,3 +139,14 @@ Chronological record of meaningful work. Do not invent commands or results.
   - `Push-Location UI; npm run build; Pop-Location` → `✓ 1964 modules transformed`, `✓ built in 15.39s`
   - `.\.venv\Scripts\python.exe -m pytest -v` → `30 passed, 1 warning in 9.34s`
   - `git commit` (`2647954`) + `git -c http.sslBackend=openssl push origin phase-1-baseline` → pushed cleanly to GitHub (`origin/phase-1-baseline`).
+
+## 2026-12-14 — Final Pre-Submission Visual & Resilience Polish (`OpenRouter`, Craft Builder, Story Cinema & Visual Menu)
+
+- **Task ID:** UI-003
+- **Objective:** Add OpenRouter backup failover slot in Key Shelf, luminous notification styling, interactive Custom Craft Coffee Studio, Catalog Search Modal, persistent bag + promos, community review composer, 4-Chapter Story Cinema & Experience Vignettes (`ExperienceAndSpotlightSection.jsx`), Visual Spotlight Menu Cards (`StickyMenuSection.jsx`), and run full pre-submission checks.
+- **Changed files:** `.env.example`, `backend/key_shelf.py`, `tests/test_phase3_assistant.py`, `UI/src/App.jsx`, `UI/src/components/CatalogSearchModal.jsx`, `UI/src/components/CraftAndOriginsSection.jsx`, `UI/src/components/CustomerOrdersPage.jsx`, `UI/src/components/ExperienceAndSpotlightSection.jsx`, `UI/src/components/FloatingPillNavbar.jsx`, `UI/src/components/NotificationBanner.jsx`, `UI/src/components/NotificationBellMenu.jsx`, `UI/src/components/OrderBagDrawer.jsx`, `UI/src/components/ReviewsLocationsFooterSection.jsx`, `UI/src/components/StickyMenuSection.jsx`, `UI/src/utils/catalogResolver.js`, `UI/src/utils/notificationTemplates.js`, `README.md`, `AI_NOTES.md`, `docs/BUILD_LOG.md`.
+- **Commands & Results:**
+  - `Push-Location UI; npm run build; Pop-Location` → `✓ 1965 modules transformed`, `✓ built in 10.73s`
+  - `.\.venv\Scripts\python.exe -m pytest -v` → `31 passed, 1 warning in 33.78s`
+  - Live FastAPI health & catalog check (`http://127.0.0.1:8000/api/health`, `/api/products`, `/`) → `status: ok`, 3 healthy Key Shelf slots (`gemini-fast`, `gemini-strong`, `openrouter-backup`), `email_auth.ready: true`, `products_count: 4`.
+- **Status:** Ready for owner review and commit/push.

@@ -6,7 +6,7 @@ Assignment source: [docs/assignment/Tech-Intern-Take-home-Assignment.pdf](docs/a
 
 ## Current status
 
-**Assignment Phases 1–3 + Extended Customer Storefront & Order Studio complete (local `.venv` + local PostgreSQL 17, without Docker):** Built Part B Brew Buddy (`baseline.py`, `optimized.py`, live router with Key Shelf failover & Store SQL vs KB RAG vs History RAG), Part C Order Support (`1,000` orders + `120` tickets in PostgreSQL, FastAPI + HTML console), AND the customer storefront (`UI/`) with SMTP Email OTP auth, multi-address book, Master-Detail Order Studio, timestamped notification center, interactive Brew Buddy chat ordering, and catalog showcase newsletters (**30 pytest tests passing**).
+**Assignment Phases 1–3 + Extended Customer Storefront & Order Studio complete (local `.venv` + local PostgreSQL 17, without Docker):** Built Part B Brew Buddy (`baseline.py`, `optimized.py`, live router with Gemini + OpenRouter Key Shelf failover & Store SQL vs KB RAG vs History RAG), Part C Order Support (`1,000` orders + `120` tickets in PostgreSQL, FastAPI + HTML console), AND the customer storefront (`UI/`) with SMTP Email OTP auth, multi-address book, Master-Detail Order Studio, interactive 5-step Custom Craft Coffee Studio, 4-Chapter Story Cinema & Spotlight Menu Cards, Catalog Search Modal, persistent bag + promos (`BREW15`/`DAILY10`), customer review writer, luminous timestamped notification center, and interactive Brew Buddy chat ordering (**31 pytest tests passing**).
 
 | Phase | What | Status |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ Assignment source: [docs/assignment/Tech-Intern-Take-home-Assignment.pdf](docs/a
 | 1 | Brew Buddy baseline + eval | Done (15-question baseline measured on `gemini-3.5-flash-lite`) |
 | 2 | BM25 optimization + comparison | Done (-79.4% input tokens, -60.5% est. cost, 15/15 good) |
 | 3 | Order support tool (PostgreSQL) + Assistant backend (Key Shelf, History RAG, Redis-ready cache) | Done (20 core pytest tests passing including live Postgres) |
-| 4 | Customer Storefront (`UI/`), SMTP Email OTP auth, Multi-Address Book, Full Order Lifecycle (`packed`/`shipped`/`delivered`/`returned`), Timestamped Notifications, Newsletter Email-Match Guard & Master-Detail Order Studio | Done (`30 passed` pytest + Vite build `1,964` modules; Docker deferred per owner review) |
+| 4 | Customer Storefront (`UI/`), SMTP Email OTP auth, Custom Craft Coffee Studio, Story Cinema & Visual Menu, Search, Promos & Master-Detail Order Studio | Done (`31 passed` pytest + Vite build `1,965` modules; Docker deferred per owner review) |
 | 5+ | Docker deployment packaging & optional portal expansions | Deferred per owner review |
 
 ## Owner Review & Architectural Decisions
@@ -28,6 +28,7 @@ All major UX and engineering pivots requested during owner reviews are tracked i
 - **Persistent Timestamped Notifications** (`user_notifications` table, glowing Bell Hub `NotificationBellMenu.jsx`, floating toasts `NotificationBanner.jsx`, and clickable Order Activity Dock).
 - **Newsletter Email-Match Guard & HTML Showcase Mail** rejecting mismatched emails (`403`, zero mails sent), keeping the subscribed address visible with **Unsubscribe**, and sending inline CID product showcase cards (`backend/email_service.py`, `ReviewsLocationsFooterSection.jsx`).
 - **Full-Window Brew Buddy Chat & Direct Item Ordering** showing product images/details and instant PostgreSQL checkout inside chat (`BrewBuddyPage.jsx`), **2D `<canvas>` coffee-bean cutout loading screen** (`BrandIntroCurtain.jsx`), and circular **Morning Brew** browser favicon (`UI/public/favicon.png`).
+- **Final Pre-Submission Polish & Failover:** Added **OpenRouter (`openrouter/free`) backup slot** in `backend/key_shelf.py`, built the **interactive 5-step Custom Craft Coffee Studio** (`CraftAndOriginsSection.jsx`), **global Catalog Search modal** (`CatalogSearchModal.jsx`), **persistent Bag + `BREW15`/`DAILY10` promos** (`OrderBagDrawer.jsx`), **community Review writer** (`ReviewsLocationsFooterSection.jsx`), **4-chapter Visual Story Cinema & Experience Vignettes** (`ExperienceAndSpotlightSection.jsx`), and **Visual Spotlight Menu Cards** (`StickyMenuSection.jsx`).
 
 ## How to run (under 5 minutes) — local `.venv` + PostgreSQL 17 (no Docker during dev)
 

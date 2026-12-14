@@ -22,7 +22,7 @@ class ModelSlot:
     """Single configured provider/model candidate on the Key Shelf."""
 
     name: str
-    provider: str  # "gemini" | "openai" | "groq"
+    provider: str  # "gemini" | "openai" | "groq" | "openrouter"
     model_id: str
     tier: str  # "fast" | "strong" | "backup"
     timeout_s: float
@@ -88,6 +88,17 @@ class KeyShelf:
                 )
             )
 
+        if os.getenv("OPENROUTER_API_KEY", "").strip():
+            slots.append(
+                ModelSlot(
+                    name="openrouter-backup",
+                    provider="openrouter",
+                    model_id=os.getenv("OPENROUTER_MODEL", "openrouter/free").strip() or "openrouter/free",
+                    tier="backup",
+                    timeout_s=float(os.getenv("LLM_STRONG_TIMEOUT_S", "8.0")),
+                )
+            )
+
         return slots
 
     def configured_slot_summary(self) -> list[dict[str, Any]]:
@@ -133,18 +144,26 @@ class KeyShelf:
             tok_in, tok_out = _extract_usage(resp)
             return (getattr(resp, "text", None) or "").strip(), tok_in, tok_out
 
-        # OpenAI-compatible chat completions (OpenAI or Groq) when configured.
+        # OpenAI-compatible chat completions (OpenAI, Groq, or OpenRouter) when configured.
+        headers: dict[str, str] = {}
         if slot.provider == "openai":
             url = "https://api.openai.com/v1/chat/completions"
             api_key = os.getenv("OPENAI_API_KEY", "").strip()
+        elif slot.provider == "openrouter":
+            url = "https://openrouter.ai/api/v1/chat/completions"
+            api_key = os.getenv("OPENROUTER_API_KEY", "").strip()
+            headers["HTTP-Referer"] = os.getenv("OPENROUTER_REFERER", "http://127.0.0.1:8000")
+            headers["X-Title"] = "Daily Brew AI"
         else:
             url = "https://api.groq.com/openai/v1/chat/completions"
             api_key = os.getenv("GROQ_API_KEY", "").strip()
 
+        headers["Authorization"] = f"Bearer {api_key}"
+
         async with httpx.AsyncClient(timeout=slot.timeout_s) as http:
             r = await http.post(
                 url,
-                headers={"Authorization": f"Bearer {api_key}"},
+                headers=headers,
                 json={
                     "model": slot.model_id,
                     "messages": [
@@ -155,7 +174,7 @@ class KeyShelf:
             )
             r.raise_for_status()
             payload = r.json()
-            text = payload["choices"][0]["message"]["content"].strip()
+            text = (payload["choices"][0]["message"].get("content") or "").strip()
             usage = payload.get("usage") or {}
             return (
                 text,

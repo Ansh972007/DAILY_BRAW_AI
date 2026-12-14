@@ -20,6 +20,7 @@ import NotificationBellMenu from './NotificationBellMenu';
 
 export default function FloatingPillNavbar({
   onOpenInspector,
+  onOpenSearch,
   cartCount = 0,
   cartSubtotal = 0,
   onOpenBag,
@@ -47,12 +48,13 @@ export default function FloatingPillNavbar({
     const onKeyDown = (e) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
-        onOpenInspector && onOpenInspector({ mode: 'collection', collectionIdx: 0 });
+        if (onOpenSearch) onOpenSearch();
+        else if (onOpenInspector) onOpenInspector({ mode: 'collection', collectionIdx: 0 });
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onOpenInspector]);
+  }, [onOpenSearch, onOpenInspector]);
 
   return (
     <header className="fixed top-3 sm:top-4 left-0 right-0 z-50 px-3 sm:px-6 pointer-events-none">
@@ -151,9 +153,13 @@ export default function FloatingPillNavbar({
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            onClick={() => onOpenInspector && onOpenInspector({ mode: 'collection', collectionIdx: 0 })}
+            onClick={() =>
+              onOpenSearch
+                ? onOpenSearch()
+                : onOpenInspector && onOpenInspector({ mode: 'collection', collectionIdx: 0 })
+            }
             className="hidden xl:inline-flex items-center gap-2.5 px-3 py-1.5 rounded-full bg-white/[0.04] hover:bg-white/[0.09] border border-white/10 text-[11px] text-[#D9D9D9]/75 hover:text-white transition-colors"
-            title="Inspect flavors & coffee roasts"
+            title="Search Daily Brew catalog (⌘K)"
           >
             <Search className="w-3.5 h-3.5 text-[#E6B84D]" />
             <span>Search</span>

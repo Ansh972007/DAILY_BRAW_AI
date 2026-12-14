@@ -2,12 +2,11 @@ import { useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUpRight, CheckCircle2, LogOut, MapPin, UserCheck } from 'lucide-react';
 import FluidShaderBackground from './FluidShaderBackground';
-import TransparentSequencePlayer from './TransparentSequencePlayer';
 import AlphaVideo360Player from './AlphaVideo360Player';
 import RealHeroCup3D from './RealHeroCup3D';
 import { CovaPillButton, KineticMaskTitle, SectionEyebrow, BloomWaveText } from './MotionPrimitives';
 import { getMemberInitials } from './UserAccountMenu';
-import { ALL_ANGLE_CUTOUTS, HERO_360_CUPS, HERO_QUICK_CARDS } from '../data/covaCoffeeData';
+import { HERO_360_CUPS, HERO_QUICK_CARDS } from '../data/covaCoffeeData';
 
 const RING_R = 20;
 const RING_CIRC = 2 * Math.PI * RING_R;
@@ -20,11 +19,9 @@ export default function CovaHeroSection({
   onOpenChat,
   onLogout,
 }) {
-  const [heroObject, setHeroObject] = useState('live-3d'); // 'live-3d' | 'morph' | '360' | 'burgundy'
+  const [heroObject, setHeroObject] = useState('live-3d'); // 'live-3d' | 'morph'
   const [activeCupIdx, setActiveCupIdx] = useState(0);
-  const [angleIdx, setAngleIdx] = useState(0);
   const [tilt, setTilt] = useState({ rx: 0, ry: 0 });
-  const dragStart = useRef(null);
   const ringCircleRef = useRef(null);
 
   const activeCup = HERO_360_CUPS[activeCupIdx] || HERO_360_CUPS[0];
@@ -44,26 +41,13 @@ export default function CovaHeroSection({
     const nx = (e.clientX - rect.left) / rect.width - 0.5;
     const ny = (e.clientY - rect.top) / rect.height - 0.5;
     setTilt({ rx: -ny * 10, ry: nx * 14 });
-
-    if (heroObject === '360' && dragStart.current !== null) {
-      const dx = e.clientX - dragStart.current;
-      if (Math.abs(dx) > 18) {
-        const dir = dx > 0 ? 1 : -1;
-        setAngleIdx((p) => (p + dir + ALL_ANGLE_CUTOUTS.length) % ALL_ANGLE_CUTOUTS.length);
-        dragStart.current = e.clientX;
-      }
-    }
   };
 
   return (
     <section
       id="hero"
       onPointerMove={handleMove}
-      onPointerUp={() => {
-        dragStart.current = null;
-      }}
       onPointerLeave={() => {
-        dragStart.current = null;
         setTilt({ rx: 0, ry: 0 });
       }}
       style={{ '--hero-accent': activeCup.headlineColor || activeCup.accent }}
@@ -317,9 +301,6 @@ export default function CovaHeroSection({
 
           {/* Interactive Tilting Photographic 60fps 360° 7-Cup Showcase */}
           <div
-            onPointerDown={(e) => {
-              if (heroObject === '360') dragStart.current = e.clientX;
-            }}
             style={{
               transform: `perspective(1200px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
               transition: 'transform 160ms ease-out',
@@ -335,24 +316,6 @@ export default function CovaHeroSection({
                 autoRotateSpeed={1.45}
                 className="h-[325px] w-[207px] sm:h-[410px] sm:w-[261px] lg:h-[465px] lg:w-[296px] drop-shadow-[0_42px_72px_rgba(0,0,0,0.95)]"
                 onCupClick={() => onOpenInspector && onOpenInspector(activeCup.inspectPayload)}
-              />
-            )}
-
-            {heroObject === '360' && (
-              <img
-                src={ALL_ANGLE_CUTOUTS[angleIdx]}
-                alt={`Daily Brew black cup angle ${angleIdx + 1}`}
-                draggable={false}
-                className="h-[300px] sm:h-[390px] lg:h-[435px] w-auto object-contain -rotate-[6deg] drop-shadow-[0_38px_64px_rgba(0,0,0,0.95)] cursor-grab active:cursor-grabbing"
-              />
-            )}
-
-            {heroObject === 'burgundy' && (
-              <TransparentSequencePlayer
-                src="/assets/sequences/burgundy-spin-sheet.png"
-                fps={12}
-                alt="Burgundy coffee bean cup spinning 360 degrees transparent"
-                className="h-[300px] sm:h-[390px] lg:h-[435px] w-auto object-contain drop-shadow-[0_38px_64px_rgba(0,0,0,0.95)]"
               />
             )}
 
@@ -426,7 +389,7 @@ export default function CovaHeroSection({
             })}
           </div>
 
-          {/* 4-Mode Transparent Sequence & Object Switcher Pill */}
+          {/* 2-Mode Hero Showcase Switcher Pill (7-Cup 360° Reel & Bean Spiral) */}
           <div className="relative z-30 mt-2 inline-flex flex-wrap justify-center items-center gap-1 p-1 rounded-full bg-[#0D0E12]/90 border border-white/15 backdrop-blur-md shadow-xl">
             <button
               type="button"
@@ -449,28 +412,6 @@ export default function CovaHeroSection({
               }`}
             >
               Bean Spiral
-            </button>
-            <button
-              type="button"
-              onClick={() => setHeroObject('360')}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] font-semibold transition-all ${
-                heroObject === '360'
-                  ? 'bg-[#DF020B] text-white'
-                  : 'text-[#D9D9D9]/75 hover:text-white'
-              }`}
-            >
-              Angles ({angleIdx + 1}/9)
-            </button>
-            <button
-              type="button"
-              onClick={() => setHeroObject('burgundy')}
-              className={`px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] font-semibold transition-all ${
-                heroObject === 'burgundy'
-                  ? 'bg-[#E6B84D] text-[#050507]'
-                  : 'text-[#D9D9D9]/75 hover:text-white'
-              }`}
-            >
-              Burgundy 360°
             </button>
           </div>
           <p className="mt-1.5 text-[10px] text-[#D9D9D9]/55 tracking-wide">

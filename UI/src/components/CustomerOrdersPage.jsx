@@ -1448,53 +1448,46 @@ export default function CustomerOrdersPage({
                           window.scrollTo({ top: 140, behavior: 'smooth' });
                         }
                       }}
-                      className={`group relative text-left overflow-hidden rounded-2xl ${tpl.shellBg} border p-3.5 pl-4 flex items-start gap-3 transition-all ${
+                      className={`group text-left rounded-2xl ${tpl.shellBg} border-2 p-4 flex items-start gap-3 transition-all ${
                         n.is_read
-                          ? 'border-white/[0.1] opacity-85 hover:opacity-100'
+                          ? 'border-white/25 opacity-90 hover:opacity-100'
                           : `${tpl.border} ${tpl.glow}`
                       }`}
                     >
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute inset-0"
-                        style={{ background: tpl.meshStyle }}
-                      />
                       <span
-                        className={`relative z-10 mt-0.5 w-9 h-9 rounded-2xl bg-gradient-to-br ${tpl.iconRing} border flex items-center justify-center shrink-0`}
+                        className={`mt-0.5 w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${tpl.iconRing}`}
                       >
-                        <CatIcon className="w-4 h-4" />
+                        <CatIcon className="w-5 h-5" />
                       </span>
-                      <div className="relative z-10 min-w-0 flex-1 space-y-1">
-                        <div className="flex items-center justify-between gap-1.5">
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex items-center justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
                             <span
-                              className={`px-2 py-0.5 rounded-full border text-[8.5px] font-mono uppercase tracking-wider font-bold ${tpl.tagClass}`}
+                              className={`px-2 py-0.5 rounded-md border text-[10px] font-semibold uppercase ${tpl.tagClass}`}
                             >
                               {tpl.tag}
                             </span>
                             {n.order_id && (
-                              <span className="px-1.5 py-0.5 rounded-full bg-white/[0.1] border border-white/15 font-mono text-[9px] text-white">
+                              <span className="px-2 py-0.5 rounded-md bg-white/15 border border-white/25 font-mono text-[10px] font-bold text-white">
                                 {n.order_id}
                               </span>
                             )}
                           </div>
-                          {!n.is_read && (
-                            <span className={`w-2 h-2 rounded-full ${tpl.dotColor} shadow-[0_0_8px_currentColor]`} />
-                          )}
+                          {!n.is_read && <span className={`w-2.5 h-2.5 rounded-full ${tpl.dotColor}`} />}
                         </div>
-                        <div className="text-xs font-bold text-white leading-snug">{n.title}</div>
-                        <p className="text-[11px] text-[#E4E4E7]/85 leading-relaxed line-clamp-2">
+                        <div className="text-[13px] font-bold text-white leading-snug">{n.title}</div>
+                        <p className="text-xs text-white/95 leading-relaxed line-clamp-2">
                           {n.message}
                         </p>
-                        <div className="flex items-center justify-between text-[9.5px] font-mono text-white/60 pt-0.5">
+                        <div className="flex items-center justify-between text-[11px] text-white/80 pt-0.5">
                           <span className="inline-flex items-center gap-1">
-                            <Clock className="w-2.5 h-2.5 text-[#E6B84D]" />
+                            <Clock className="w-3 h-3 text-white" />
                             {rel ? `${rel} · ` : ''}
                             {formatNoticeTimestamp(n.created_at)}
                           </span>
                           {canJump && (
-                            <span className="inline-flex items-center gap-0.5 text-[#E6B84D] font-bold opacity-80 group-hover:opacity-100">
-                              Open <ArrowUpRight className="w-2.5 h-2.5" />
+                            <span className="inline-flex items-center gap-0.5 text-[#FEF08A] font-semibold">
+                              View Order <ArrowUpRight className="w-3 h-3" />
                             </span>
                           )}
                         </div>
