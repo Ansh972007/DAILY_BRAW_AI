@@ -1,0 +1,231 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-obsidian: #050507;
+  --bg-surface: #0d0e12;
+  --accent-crimson: #df020b;
+  --accent-crema: #e6b84d;
+}
+
+html {
+  scroll-behavior: auto;
+  background-color: #050507;
+  color: #f4f4f5;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+body {
+  background-color: #050507;
+  color: #f4f4f5;
+  overflow-x: hidden;
+}
+
+.font-condensed {
+  font-family: 'Anton', sans-serif;
+  letter-spacing: -0.015em;
+}
+
+.font-display {
+  font-family: 'Space Grotesk', sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.font-editorial {
+  font-family: 'Syne', 'Space Grotesk', sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.font-hero-display {
+  font-family: 'Bricolage Grotesque', 'Space Grotesk', sans-serif;
+  letter-spacing: -0.038em;
+}
+
+.font-hero-serif {
+  font-family: 'Fraunces', 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+}
+
+.font-serif-italic {
+  font-family: 'Instrument Serif', Georgia, serif;
+  font-style: italic;
+}
+
+.font-script {
+  font-family: 'Caveat', cursive;
+}
+
+/* Marquee infinite animation */
+@keyframes marquee-scroll {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 24s linear infinite;
+}
+
+.marquee-wrapper:hover .animate-marquee {
+  animation-play-state: paused;
+}
+
+@keyframes slow-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-slow-spin {
+  animation: slow-spin 28s linear infinite;
+}
+
+.animate-reverse-spin {
+  animation: slow-spin 36s linear infinite reverse;
+}
+
+@keyframes roast-drift {
+  0% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: scale(1.11) translate3d(-1.2%, -1.0%, 0);
+  }
+  100% {
+    transform: scale(1.03) translate3d(0, 0, 0);
+  }
+}
+
+.animate-roast-drift {
+  animation: roast-drift 22s ease-in-out infinite;
+}
+
+@keyframes dash-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -280;
+  }
+}
+
+.animate-dash-flow {
+  animation: dash-flow 14s linear infinite;
+}
+
+.animate-dash-flow-reverse {
+  animation: dash-flow 18s linear infinite reverse;
+}
+
+@keyframes aurora-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(48px, 32px, 0) scale(1.12);
+  }
+}
+
+.animate-aurora-float {
+  animation: aurora-float 16s ease-in-out infinite;
+}
+
+.animate-aurora-float-alt {
+  animation: aurora-float 20s ease-in-out infinite reverse;
+}
+
+@keyframes silk-glide {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -1660;
+  }
+}
+
+.animate-silk-glide {
+  animation: silk-glide 11s linear infinite;
+}
+
+.animate-silk-glide-reverse {
+  animation: silk-glide 14s linear infinite reverse;
+}
+
+@keyframes hero-shimmer {
+  0% {
+    background-position: 200% 50%;
+  }
+  100% {
+    background-position: -100% 50%;
+  }
+}
+
+.animate-hero-shimmer {
+  background: linear-gradient(
+    108deg,
+    #f8fafc 0%,
+    #f8fafc 34%,
+    var(--hero-accent, #f6dca0) 48%,
+    #ffffff 54%,
+    #f8fafc 68%,
+    #f8fafc 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  animation: hero-shimmer 4.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee,
+  .animate-slow-spin,
+  .animate-reverse-spin,
+  .animate-roast-drift,
+  .animate-dash-flow,
+  .animate-dash-flow-reverse,
+  .animate-silk-glide,
+  .animate-silk-glide-reverse,
+  .animate-aurora-float,
+  .animate-aurora-float-alt,
+  .animate-hero-shimmer {
+    animation: none;
+  }
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Subtle dark ambient grid mesh */
+.bg-dark-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #050507;
+}
+::-webkit-scrollbar-thumb {
+  background: #23242b;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #df020b;
+}

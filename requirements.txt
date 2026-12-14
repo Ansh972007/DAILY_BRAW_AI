@@ -1,0 +1,10 @@
+# Intended dependencies. Packages are not installed until Phase 1.
+# Pin versions during Phase 1 after a smoke test on Python 3.14.
+
+google-genai
+fastapi
+uvicorn
+python-dotenv
+rank-bm25
+pytest
+httpx
