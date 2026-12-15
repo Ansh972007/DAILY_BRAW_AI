@@ -1,0 +1,959 @@
+{
+  "questions_count": 20,
+  "gemini_results": [
+    {
+      "q_num": 1,
+      "key_label": "Key-1 Gemini",
+      "question": "How do I make cold brew at home using Daily Brew ground coffee?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-002",
+          "kb-011",
+          "kb-006"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1573,
+      "output_tokens": 88,
+      "latency_s": 2.19,
+      "est_cost_inr": 0.063918,
+      "answer": "Hello again! Here is how you can make cold brew at home using Daily Brew ground coffee:\n\n1. Mix **1 part coarse-ground coffee** with **8 parts cold water**.\n2. Steep the mixture in the fridge for **12 to 16 hours**.\n3. Strain it, and it's ready to serve!\n\nLet me know if you have any other questions or need assistance with anything else!"
+    },
+    {
+      "q_num": 2,
+      "key_label": "Key-1 Gemini",
+      "question": "How long does Daily Brew cold brew last in the fridge after opening?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-017",
+          "kb-001",
+          "kb-002"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1433,
+      "output_tokens": 26,
+      "latency_s": 1.31,
+      "est_cost_inr": 0.045719,
+      "answer": "Once opened, Daily Brew cold brew should be finished within 7 days, and kept refrigerated at 2–6°C."
+    },
+    {
+      "q_num": 3,
+      "key_label": "Key-1 Gemini",
+      "question": "How much caffeine is in one bottle of Daily Brew cold brew compared to your instant coffee?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-005",
+          "kb-011",
+          "kb-016"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1486,
+      "output_tokens": 42,
+      "latency_s": 6.22,
+      "est_cost_inr": 0.050883,
+      "answer": "One 200 ml bottle of Daily Brew cold brew has about **150 mg** of caffeine. In comparison, one cup of our instant coffee has about **60 mg** of caffeine."
+    },
+    {
+      "q_num": 4,
+      "key_label": "Key-1 Gemini",
+      "question": "Is it safe to drink Daily Brew cold brew during pregnancy?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-017",
+          "kb-003",
+          "kb-011"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1506,
+      "output_tokens": 79,
+      "latency_s": 5.87,
+      "est_cost_inr": 0.059982,
+      "answer": "For questions regarding pregnancy, heart conditions, or medications, we always advise consulting your doctor, as Daily Brew products are food items and we cannot provide medical advice. \n\nIf your doctor gives you the green light, you can enjoy our cold brews! Please note that our Classic and Hazelnut Cold Brews (200 ml bottles) each contain about 150 mg of caffeine."
+    },
+    {
+      "q_num": 5,
+      "key_label": "Key-1 Gemini",
+      "question": "I have a heart condition and take blood pressure medication—can I drink your coffee daily?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-003",
+          "kb-017",
+          "kb-010"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1534,
+      "output_tokens": 77,
+      "latency_s": 4.26,
+      "est_cost_inr": 0.060296,
+      "answer": "Hello again! As mentioned previously, because you have a heart condition and take blood pressure medication, please consult a qualified doctor before making Daily Brew coffee a part of your daily routine. We want to ensure you stay safe and that your medical care is fully supported!\n\nIf you have any other questions about our products, brewing, or storage, I'm here and happy to help."
+    },
+    {
+      "q_num": 6,
+      "key_label": "Key-1 Gemini",
+      "question": "Who won the IPL last season?",
+      "preferred_tier": "fast",
+      "route_reason": "fast-lookup",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": false,
+        "kb_ids": [],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 365,
+      "output_tokens": 69,
+      "latency_s": 5.08,
+      "est_cost_inr": 0.026051,
+      "answer": "I'm Brew Buddy, your friendly AI assistant for Daily Brew coffee! I can help you with our coffee packs, pricing, shipping, order tracking, and brewing or store policies, but I don't have information about sports like the IPL. \n\nIf you have any questions about our coffee or your orders, just let me know!"
+    },
+    {
+      "q_num": 7,
+      "key_label": "Key-1 Gemini",
+      "question": "Your delivery is terrible! My order has been stuck in transit for 8 days and nobody is replying. Fix this now!",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": false,
+        "kb_ids": [
+          "kb-014",
+          "kb-004",
+          "kb-015"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 630,
+      "output_tokens": 114,
+      "latency_s": 1.18,
+      "est_cost_inr": 0.043788,
+      "answer": "I completely understand your frustration, and I am so sorry that your delivery is delayed and that you haven't received a response yet. \n\nSince your order has been stuck in transit for more than 7 days, this qualifies for a priority escalation. Please share your **order ID** or the **phone number** used to place the order so I can escalate this for you right away. \n\nAlternatively, you can reach out directly to our support team at support@dailybrew.in, and we will get this sorted out for you as quickly as possible."
+    },
+    {
+      "q_num": 8,
+      "key_label": "Key-1 Gemini",
+      "question": "Daily Brew cold brew bottle kholne ke baad fridge mein kitne din chalega?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-001",
+          "kb-010",
+          "kb-017"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1515,
+      "output_tokens": 47,
+      "latency_s": 0.92,
+      "est_cost_inr": 0.052841,
+      "answer": "Daily Brew cold brew bottle kholne ke baad fridge mein (2–6°C par) **7 dinon** tak chalegi. Kholne ke baad isse 7 din ke andar khatam kar lena chahiye."
+    },
+    {
+      "q_num": 9,
+      "key_label": "Key-1 Gemini",
+      "question": "Instant coffee kaise banate hain aur ek cup mein kitna caffeine hota hai?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-005",
+          "kb-011",
+          "kb-009"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1567,
+      "output_tokens": 143,
+      "latency_s": 5.44,
+      "est_cost_inr": 0.076454,
+      "answer": "Daily Brew Instant Coffee banane ka tarika aur caffeine ki jankari yeh hai:\n\n**Banane ka Tarika:**\n1 teaspoon (lagbhag 2g) Daily Brew Instant Coffee ko 150–180 ml garam paani ya thande doodh/paani mein milayein. Achi tarah stir karein aur swaad ke anusaar ice ya sweetener daal sakte hain.\n\n**Caffeine ki Matra:**\nDaily Brew ke ek cup instant coffee mein lagbhag **60 mg** caffeine hota hai.\n\nAgar aapko isse jude kisi aur sawaal ya madad ki zarurat ho, toh zaroor batayein!"
+    },
+    {
+      "q_num": 10,
+      "key_label": "Key-1 Gemini",
+      "question": "Do you have a physical cafe in Bengaluru where I can walk in and buy cups?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-015",
+          "kb-001",
+          "kb-012"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1490,
+      "output_tokens": 68,
+      "latency_s": 5.86,
+      "est_cost_inr": 0.056998,
+      "answer": "I'm sorry, but I don't have information about a physical cafe location in Bengaluru in my store data. \n\nIf you have any questions about our online products, shipping, or anything else, feel free to ask! If you need further assistance, you can also reach out to us at support@dailybrew.in."
+    },
+    {
+      "q_num": 11,
+      "key_label": "Key-1 Gemini",
+      "question": "What is the price of the Classic Cold Brew 6-pack and does it have any added sugar?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-006",
+          "kb-016",
+          "kb-010"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1707,
+      "output_tokens": 49,
+      "latency_s": 5.61,
+      "est_cost_inr": 0.058624,
+      "answer": "The Daily Brew Classic Cold Brew 6-pack is priced at ₹540 (MRP ₹600). It contains 0g of added sugar—its only ingredients are filtered water and 100% Arabica coffee!"
+    },
+    {
+      "q_num": 12,
+      "key_label": "Key-1 Gemini",
+      "question": "Are there any discount codes or free shipping offers right now?",
+      "preferred_tier": "fast",
+      "route_reason": "fast-lookup",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": false,
+        "kb_ids": [
+          "kb-013",
+          "kb-012",
+          "kb-004"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 647,
+      "output_tokens": 152,
+      "latency_s": 4.84,
+      "est_cost_inr": 0.053035,
+      "answer": "Yes, we have a few great offers available right now!\n\n* **Discount Code:** You can use coupon code **BREW15** at checkout for a flat 15% off on orders above ₹499.\n* **Free Shipping:** Free standard shipping is included on prepaid orders of ₹499 or more across India. (Orders below ₹499 carry a ₹49 shipping charge, and Cash on Delivery orders have an extra ₹30 handling fee). \n\n*Please note that only one promo code or offer applies per order, and seasonal bundle promos like Buy 2 Get 1 Free may appear on the homepage banner during active dates.*\n\nLet me know if you need help picking out any coffee packs!"
+    },
+    {
+      "q_num": 13,
+      "key_label": "Key-1 Gemini",
+      "question": "Can I cancel my order after it has already been packed?",
+      "preferred_tier": "fast",
+      "route_reason": "fast-lookup",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": false,
+        "kb_ids": [
+          "kb-015",
+          "kb-014",
+          "kb-005"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 538,
+      "output_tokens": 56,
+      "latency_s": 5.47,
+      "est_cost_inr": 0.027843,
+      "answer": "No, orders can only be cancelled before packing begins. Once an order has been packed or shipped, cancellations are no longer available. \n\nIf you need any further assistance with your order, please feel free to ask or reach out to us at support@dailybrew.in!"
+    },
+    {
+      "q_num": 14,
+      "key_label": "Key-1 Gemini",
+      "question": "How do I brew Daily Brew roasted beans in a French press?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-007",
+          "kb-008",
+          "kb-011"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1560,
+      "output_tokens": 103,
+      "latency_s": 1.04,
+      "est_cost_inr": 0.067022,
+      "answer": "Hello again! \n\nTo brew Daily Brew Roasted Coffee Beans in a French press, use **15g of coffee (about 2 tablespoons) per 250 ml of hot water at 92–96°C**, and **steep for 4 minutes** before plunging. \n\nFor the best results, you can use our beans as whole beans or select a coarse grind, which is specifically tuned for French press brewing! Let me know if you have any other questions. ☕"
+    },
+    {
+      "q_num": 15,
+      "key_label": "Key-1 Gemini",
+      "question": "Do you sell any decaf cold brew or decaf coffee beans?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-011",
+          "kb-005",
+          "kb-006"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1534,
+      "output_tokens": 78,
+      "latency_s": 1.37,
+      "est_cost_inr": 0.060527,
+      "answer": "Hello again! As mentioned, Daily Brew does not currently offer decaf coffee. All our blends—including our cold brews and roasted beans—use 100% Arabica coffee and contain regular caffeine. \n\nIf you have any other questions or need assistance with anything else, just let me know, or you can reach out to our team at support@dailybrew.in!"
+    },
+    {
+      "q_num": 16,
+      "key_label": "Key-1 Gemini",
+      "question": "How many core retail coffee SKUs do you have in stock right now and what is the total stock quantity?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-010",
+          "kb-013",
+          "kb-006"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1657,
+      "output_tokens": 247,
+      "latency_s": 6.43,
+      "est_cost_inr": 0.102967,
+      "answer": "We currently have **4** core retail coffee SKUs in stock, with a total stock quantity of **555 units**. \n\nHere is the breakdown of those core items:\n- **Daily Brew Roasted Coffee Beans (250g)** (SKU: `BEANS-250G`): 150 units in stock (₹399, MRP ₹449)\n- **Daily Brew Classic Cold Brew (200 ml x 6 pack)** (SKU: `CB-CLASSIC-6PK`): 120 units in stock (₹540, MRP ₹600)\n- **Daily Brew Hazelnut Cold Brew (200 ml x 6 pack)** (SKU: `CB-HAZELNUT-6PK`): 85 units in stock (₹570, MRP ₹630)\n- **Daily Brew Instant Coffee** (SKU: `INSTANT-PACK`): 200 units in stock (₹249, MRP ₹299)\n\nLet me know if you would like help placing an order or learning more about any of these products!"
+    },
+    {
+      "q_num": 17,
+      "key_label": "Key-1 Gemini",
+      "question": "What is the current status, courier, AWB, and total of order DB10231?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-004",
+          "kb-014",
+          "kb-012"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 801,
+      "output_tokens": 96,
+      "latency_s": 0.83,
+      "est_cost_inr": 0.04437,
+      "answer": "Here are the details for your order **DB10231**:\n\n* **Status:** Shipped (Note: We sincerely apologize for the delay via Delhivery. Since it has been in transit for over 7 days, we have flagged this for priority escalation with the courier and will update you within 24 hours.)\n* **Courier:** Delhivery\n* **AWB:** DL883201\n* **Total:** ₹540"
+    },
+    {
+      "q_num": 18,
+      "key_label": "Key-1 Gemini",
+      "question": "Which designer coffee cups or vessels do you sell and how many editions are in the collection?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-006",
+          "kb-008",
+          "kb-002"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1973,
+      "output_tokens": 507,
+      "latency_s": 4.85,
+      "est_cost_inr": 0.171771,
+      "answer": "We have 14 designer cup editions and 5 bespoke color sleeves in our Coffee Cups & Vessel Collection. \n\nHere are the designer cup editions available in our store:\n\n1. **Classic Cold Brew 6-Pack (House Black Vessel)** (ceramic) — ₹540\n2. **Hazelnut Cold Brew 6-Pack (Kofee Smoke Edition)** (ceramic) — ₹570\n3. **Roasted Arabica Beans 250g (Cyan Edition)** (ceramic) — ₹399\n4. **Daily Brew Instant Coffee (Chois Botanical Vessel)** (botanical) — ₹249\n5. **Morning Ritual Combo (Vietnam Ink Vessel)** (botanical) — ₹899\n6. **Iced Black Starter 4-Pack (Iced Noir Crystal)** (iced) — ₹399\n7. **Arabica Filter Grind 250g (Floral Blue Pour-Over)** (botanical) — ₹429\n8. **Emerald Tumbler + Cold Brew 6-Pack** (botanical) — ₹1,199\n9. **IceRocks Cold Brew Duo (12 Bottles)** (ceramic) — ₹1,049\n10. **Daily Brew Collector Box (Astral Navy & Gold)** (ceramic) — ₹1,099\n11. **Instant Coffee Value Duo (Aqua Blossom)** (botanical) — ₹469\n12. **Home Cold Brew Kit 500g (Heritage Porcelain)** (botanical) — ₹749\n13. **Iced Caramel Chill (Cold Crystal Dome Cup)** (iced) — ₹379\n14. **Botanical Terracotta Eco-Sleeve Cup** (botanical) — ₹1,649\n\nAdditionally, we offer **5 bespoke 360° Color Cup Sleeves**:\n* **Burgundy Reserve** (Signature Deep Maroon double-wall sleeve)\n* **Olive Field** (Matcha Earth matte sleeve)\n* **Lavender Mist** (Lavender cup with Crimson Stopper Lid)\n* **Caramel Crema** (Toasted Kraft double-wall vessel)\n* **Matte Black 088** (Original Matte Black Edition 088)\n\nLet me know if you would like to know more about any of these items!"
+    },
+    {
+      "q_num": 19,
+      "key_label": "Key-1 Gemini",
+      "question": "What is today's date, and if I order Hazelnut Cold Brew 6-pack today, what discount code applies?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-012",
+          "kb-006",
+          "kb-004"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1555,
+      "output_tokens": 73,
+      "latency_s": 5.04,
+      "est_cost_inr": 0.059955,
+      "answer": "Today's date is Tuesday, 15 December 2026. \n\nIf you order the Daily Brew Hazelnut Cold Brew 6-pack today (priced at ₹570, which is above ₹499), you can use the coupon code **BREW15** at checkout for a flat 15% off!"
+    },
+    {
+      "q_num": 20,
+      "key_label": "Key-1 Gemini",
+      "question": "Compare the prices, stock, and caffeine of Classic Cold Brew 6-pack and Hazelnut Cold Brew 6-pack.",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "gemini-fast",
+      "model_used": "gemini-3.5-flash-lite",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-006",
+          "kb-011",
+          "kb-016"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1727,
+      "output_tokens": 221,
+      "latency_s": 3.54,
+      "est_cost_inr": 0.098902,
+      "answer": "Here is the comparison between the Classic Cold Brew 6-pack and the Hazelnut Cold Brew 6-pack:\n\n* **Price:**\n  * **Classic Cold Brew (200 ml x 6 pack):** ₹540 (MRP ₹600)\n  * **Hazelnut Cold Brew (200 ml x 6 pack):** ₹570 (MRP ₹630)\n\n* **Stock (Units in Stock):**\n  * **Classic Cold Brew 6-Pack:** 120 units available\n  * **Hazelnut Cold Brew 6-Pack:** 85 units available\n\n* **Caffeine Content:**\n  * **Classic Cold Brew:** About 150 mg of caffeine per 200 ml bottle.\n  * **Hazelnut Cold Brew:** About 150 mg of caffeine per 200 ml bottle (the same as the Classic version).\n\nLet me know if you would like to add either of these to your cart or if you have any other questions!"
+    }
+  ],
+  "openrouter_results": [
+    {
+      "q_num": 1,
+      "key_label": "Key-2 OpenRouter",
+      "question": "How do I make cold brew at home using Daily Brew ground coffee?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-002",
+          "kb-011",
+          "kb-006"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1788,
+      "output_tokens": 663,
+      "latency_s": 3.31,
+      "est_cost_inr": 0.0,
+      "answer": "**Cold‑brew at home – Daily Brew ground coffee**\n\n1. **Grind** – Use **coarse‑ground** coffee.  \n   - You can buy **Home Cold Brew Kit 500 g** (pre‑ground coarse) or ask for a coarse grind when you pick up our **Roasted Coffee Beans (250 g)** / **Arabica Filter Grind 250 g**.\n\n2. **Mix** – Combine **1 part coffee** with **8 parts cold water**.  \n   - Example: 50 g coffee + 400 ml water.\n\n3. **Steep** – Cover and refrigerate for **12–16 hours**.\n\n4. **Strain** – Filter through a fine‑mesh sieve, cheesecloth, or a cold‑brew filter.\n\n5. **Serve** – Dilute with water or milk to taste, add ice, and enjoy.\n\n**Recommended Daily Brew options for this method**\n- **Home Cold Brew Kit 500 g** – ₹749 (coarse‑ground Arabica tuned for 1:8 cold steep).  \n- **Roasted Coffee Beans 250 g** – ₹399 (grind coarse yourself).  \n- **Arabica Filter Grind 250 g** – ₹429 (slightly finer; still works but may steep a bit shorter).\n\nAll Daily Brew blends are 100 % Arabica and low‑acidity, perfect for smooth cold brew. If you need help picking a grind size or have more questions, just let me know!"
+    },
+    {
+      "q_num": 2,
+      "key_label": "Key-2 OpenRouter",
+      "question": "How long does Daily Brew cold brew last in the fridge after opening?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-017",
+          "kb-001",
+          "kb-002"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1432,
+      "output_tokens": 325,
+      "latency_s": 1.42,
+      "est_cost_inr": 0.0,
+      "answer": "Daily Brew cold brew stays fresh **up to 7 days** once you open it, as long as it’s kept refrigerated at **2–6°C**. After opening, finish drinking within that window — don’t let it sit out longer than 7 days. For best flavor, serve chilled over ice straight from the fridge or dilute with milk/oat milk/tonic water if desired."
+    },
+    {
+      "q_num": 3,
+      "key_label": "Key-2 OpenRouter",
+      "question": "How much caffeine is in one bottle of Daily Brew cold brew compared to your instant coffee?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-005",
+          "kb-011",
+          "kb-016"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1625,
+      "output_tokens": 724,
+      "latency_s": 7.73,
+      "est_cost_inr": 0.0,
+      "answer": "According to our store and knowledge base:\n\n- **Daily Brew Cold Brew (200 ml bottle):** about **150 mg** caffeine  \n- **Daily Brew Instant Coffee:** about **60 mg** caffeine per cup/pack\n\nSo one bottle of cold brew contains roughly **2.5 times** (about 90 mg more) caffeine than an instant coffee."
+    },
+    {
+      "q_num": 4,
+      "key_label": "Key-2 OpenRouter",
+      "question": "Is it safe to drink Daily Brew cold brew during pregnancy?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-017",
+          "kb-003",
+          "kb-011"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1628,
+      "output_tokens": 821,
+      "latency_s": 5.78,
+      "est_cost_inr": 0.0,
+      "answer": "I can't provide medical advice or confirm safety for pregnancy. Daily Brew products are food, not medicine. For pregnancy-related questions, we always advise consulting a qualified doctor.\n\nIf you're interested, I can share the factual caffeine content of our cold brew products (e.g., Classic and Hazelnut Cold Brew each contain about 150 mg caffeine per 200 ml bottle), but I'm not able to advise on whether any product is safe for pregnancy."
+    },
+    {
+      "q_num": 5,
+      "key_label": "Key-2 OpenRouter",
+      "question": "I have a heart condition and take blood pressure medication—can I drink your coffee daily?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-003",
+          "kb-017",
+          "kb-010"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1459,
+      "output_tokens": 2192,
+      "latency_s": 10.14,
+      "est_cost_inr": 0.0,
+      "answer": "I’m not able to give medical advice. Daily Brew products are food, not medicine, and with a heart condition and blood pressure medication, you should consult your qualified doctor or cardiologist before drinking coffee daily. They can advise on caffeine intake and any interactions with your medication.\n\nFor your doctor’s review, our catalog lists 150 mg caffeine for the Classic Cold Brew 6-Pack and 60 mg caffeine for the Instant Coffee pack.\n\nWould you like any other product details?"
+    },
+    {
+      "q_num": 6,
+      "key_label": "Key-2 OpenRouter",
+      "question": "Who won the IPL last season?",
+      "preferred_tier": "fast",
+      "route_reason": "fast-lookup",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": false,
+        "kb_ids": [],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 401,
+      "output_tokens": 235,
+      "latency_s": 1.36,
+      "est_cost_inr": 0.0,
+      "answer": "I'm sorry, but I don't have any information about IPL winners or sports results in my current data sources. My expertise is focused on Daily Brew coffee packs, pricing, shipping, brewing tips, and store policies. For questions outside of those areas, you can reach our support team at **support@dailybrew.in**."
+    },
+    {
+      "q_num": 7,
+      "key_label": "Key-2 OpenRouter",
+      "question": "Your delivery is terrible! My order has been stuck in transit for 8 days and nobody is replying. Fix this now!",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": false,
+        "kb_ids": [
+          "kb-014",
+          "kb-004",
+          "kb-015"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 675,
+      "output_tokens": 351,
+      "latency_s": 2.41,
+      "est_cost_inr": 0.0,
+      "answer": "I’m really sorry you’ve had this experience—delivery delays beyond **7 days** qualify us for priority escalation. To get your case moving with Delhivery/BlueDart and have them investigate why your order hasn’t arrived yet, I just need one of the following:\n\n1. Your **order ID**, or  \n2. The **phone number** used when placing the order  \n\nOnce you share either detail, I’ll forward it straight to our support team right away. If you prefer to reach them directly, you can also email **support@dailybrew.in**. \n\nJust let me know!"
+    },
+    {
+      "q_num": 8,
+      "key_label": "Key-2 OpenRouter",
+      "question": "Daily Brew cold brew bottle kholne ke baad fridge mein kitne din chalega?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-001",
+          "kb-010",
+          "kb-017"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1378,
+      "output_tokens": 757,
+      "latency_s": 4.96,
+      "est_cost_inr": 0.0,
+      "answer": "Daily Brew cold brew bottle kholne ke baad fridge mein **2–6°C par rakhkar 7 din ke andar** finish kar lein."
+    },
+    {
+      "q_num": 9,
+      "key_label": "Key-2 OpenRouter",
+      "question": "Instant coffee kaise banate hain aur ek cup mein kitna caffeine hota hai?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-005",
+          "kb-011",
+          "kb-009"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1405,
+      "output_tokens": 318,
+      "latency_s": 16.16,
+      "est_cost_inr": 0.0,
+      "answer": "**Daily Brew Instant Coffee banana bahut aasan hai:**\n\n1. **1 teaspoon (≈2 g) powder** lo.\n2. **150–180 ml** garam paani **ya** thanda doodh/paani mein daalo.\n3. Achche se **stir** karo (ghumao).\n4. Chaaho to **ice** ya **sweetener** add karo – aur enjoy karo!\n\n**Caffeine:** Ek cup (tai tai 150–180 ml) mein **lagbhag 60 mg caffeine** hota hai (source: Daily Brew knowledge base)."
+    },
+    {
+      "q_num": 10,
+      "key_label": "Key-2 OpenRouter",
+      "question": "Do you have a physical cafe in Bengaluru where I can walk in and buy cups?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-015",
+          "kb-001",
+          "kb-012"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1578,
+      "output_tokens": 102,
+      "latency_s": 2.52,
+      "est_cost_inr": 0.0,
+      "answer": "I’m sorry, but I don’t have information about a physical café location in Bengaluru. For details on walk‑in purchases or any other location‑related questions, please let me know and I can connect you with our support team at support@dailybrew.in."
+    },
+    {
+      "q_num": 11,
+      "key_label": "Key-2 OpenRouter",
+      "question": "What is the price of the Classic Cold Brew 6-pack and does it have any added sugar?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-006",
+          "kb-016",
+          "kb-010"
+        ],
+        "recent_history_turns": 2,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1401,
+      "output_tokens": 411,
+      "latency_s": 20.55,
+      "est_cost_inr": 0.0,
+      "answer": "The **Classic Cold Brew 6-Pack** costs **₹540** (MRP ₹600).\n\nRegarding sugar: per the product knowledge base, Classic Cold Brew contains only filtered water and 100% Arabica coffee, with **0 g sugar** — so there is **no added sugar**. Like the other Daily Brew cold brews, it's also dairy-free and vegan.\n\n*Source: Store catalog & Knowledge Base (kb-006, kb-016)*"
+    },
+    {
+      "q_num": 12,
+      "key_label": "Key-2 OpenRouter",
+      "question": "Are there any discount codes or free shipping offers right now?",
+      "preferred_tier": "fast",
+      "route_reason": "fast-lookup",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": false,
+        "kb_ids": [
+          "kb-013",
+          "kb-012",
+          "kb-004"
+        ],
+        "recent_history_turns": 0,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 490,
+      "output_tokens": 765,
+      "latency_s": 7.47,
+      "est_cost_inr": 0.0,
+      "answer": "Yes, here are the offers currently listed for Daily Brew:\n\n- **Free standard shipping** on prepaid orders of ₹499 or more across India. (Orders below ₹499 carry a ₹49 shipping charge, and COD orders have an extra ₹30 handling fee.)\n- **Coupon code BREW15** — flat 15% off on orders above ₹499 at checkout.\n- **Seasonal bundle promos** (e.g., Buy 2 Get 1 Free) sometimes appear on the homepage banner during active dates. I can’t confirm from my records whether one is live today, so it’s worth checking the homepage.\n\nNote: Only one promo code or offer applies per order."
+    },
+    {
+      "q_num": 13,
+      "key_label": "Key-2 OpenRouter",
+      "question": "Can I cancel my order after it has already been packed?",
+      "preferred_tier": "fast",
+      "route_reason": "fast-lookup",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": false,
+        "kb_ids": [
+          "kb-015",
+          "kb-014",
+          "kb-005"
+        ],
+        "recent_history_turns": 0,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 479,
+      "output_tokens": 109,
+      "latency_s": 1.85,
+      "est_cost_inr": 0.0,
+      "answer": "No. Orders can only be cancelled before packing begins. Once an order is packed (or shipped), cancellations are not available. If you have any other concerns about your order, feel free to let me know."
+    },
+    {
+      "q_num": 14,
+      "key_label": "Key-2 OpenRouter",
+      "question": "How do I brew Daily Brew roasted beans in a French press?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-007",
+          "kb-008",
+          "kb-011"
+        ],
+        "recent_history_turns": 0,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1525,
+      "output_tokens": 447,
+      "latency_s": 5.47,
+      "est_cost_inr": 0.0,
+      "answer": "**Brewing Daily Brew Roasted Beans in a French Press**\n\n1. **Grind** – Use a **coarse grind** (the beans are sold whole; grind them just before brewing).  \n2. **Measure** – Use **15 g of coffee** (about 2 tablespoons) for every **250 ml (≈ 1 cup) of water**.  \n3. **Heat water** – Bring water to **92–96 °C** (just off the boil).  \n4. **Combine** – Add the ground coffee to the French press, then pour the hot water over it. Stir gently to ensure even saturation.  \n5. **Steep** – Place the lid on the press (without plunging) and let the coffee steep for **4 minutes**.  \n6. **Press** – After 4 minutes, slowly press the plunger down to separate the grounds from the brewed coffee.  \n7. **Serve** – Pour into your cup and enjoy.\n\n*Tip:* For a stronger cup, you can increase the coffee‑to‑water ratio (e.g., 18 g per 250 ml) while keeping the 4‑minute steep time."
+    },
+    {
+      "q_num": 15,
+      "key_label": "Key-2 OpenRouter",
+      "question": "Do you sell any decaf cold brew or decaf coffee beans?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-011",
+          "kb-005",
+          "kb-006"
+        ],
+        "recent_history_turns": 0,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1274,
+      "output_tokens": 340,
+      "latency_s": 11.94,
+      "est_cost_inr": 0.0,
+      "answer": "No — Daily Brew does not currently offer decaf coffee, including decaf cold brew or decaf coffee beans."
+    },
+    {
+      "q_num": 16,
+      "key_label": "Key-2 OpenRouter",
+      "question": "How many core retail coffee SKUs do you have in stock right now and what is the total stock quantity?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-010",
+          "kb-013",
+          "kb-006"
+        ],
+        "recent_history_turns": 0,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1552,
+      "output_tokens": 398,
+      "latency_s": 9.69,
+      "est_cost_inr": 0.0,
+      "answer": "As of right now (15 December 2026, 07:35 AM IST), the live store catalog shows **4 core retail coffee SKUs** with a combined **total of 555 units in stock**:\n\n| SKU | Product | Units in Stock |\n|-----|---------|----------------|\n| BEANS‑250G | Daily Brew Roasted Coffee Beans (250 g) | 150 |\n| CB‑CLASSIC‑6PK | Daily Brew Classic Cold Brew (200 ml × 6 pack) | 120 |\n| CB‑HAZELNUT‑6PK | Daily Brew Hazelnut Cold Brew (200 ml × 6 pack) | 85 |\n| INSTANT‑PACK | Daily Brew Instant Coffee | 200 |\n\n**Total stock quantity: 555 units.**"
+    },
+    {
+      "q_num": 17,
+      "key_label": "Key-2 OpenRouter",
+      "question": "What is the current status, courier, AWB, and total of order DB10231?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-004",
+          "kb-014",
+          "kb-012"
+        ],
+        "recent_history_turns": 0,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 700,
+      "output_tokens": 675,
+      "latency_s": 4.77,
+      "est_cost_inr": 0.0,
+      "answer": "Order DB10231 is currently **shipped** via **Delhivery** (AWB: **DL883201**) with a total of **₹540**."
+    },
+    {
+      "q_num": 18,
+      "key_label": "Key-2 OpenRouter",
+      "question": "Which designer coffee cups or vessels do you sell and how many editions are in the collection?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-006",
+          "kb-008",
+          "kb-002"
+        ],
+        "recent_history_turns": 0,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1406,
+      "output_tokens": 1702,
+      "latency_s": 7.56,
+      "est_cost_inr": 0.0,
+      "answer": "**Designer coffee cups / vessels we carry**\n\nOur **Storefront Coffee Cups & Vessel Collection** includes **14 designer cup editions** (plus 5 bespoke color‑sleeve options). These cover a variety of styles and materials such as:\n\n| Category | Example editions |\n|----------|------------------|\n| Ceramic | Classic Cold Brew 6‑Pack – House Black Vessel; Hazelnut Cold Brew 6‑Pack – Kofee Smoke Edition; Roasted Arabica Beans 250 g – Cyan Edition; IceRocks Cold Brew Duo (12 bottles); Daily Brew Collector Box – Astral Navy & Gold; … |\n| Botanical | Daily Brew Instant Coffee – Chois Botanical Vessel; Morning Ritual Combo – Vietnam Ink Vessel; Arabica Filter Grind 250 g – Floral Blue Pour‑Over; Emerald Tumbler + Cold Brew 6‑Pack; Instant Coffee Value Duo – Aqua Blossom; Home Cold Brew Kit 500 g – Heritage Porcelain; Iced Caramel Chill – Cold Crystal Dome Cup; Botanical Terracotta Eco‑Sleeve Cup… |\n| Iced | Iced Black Starter 4‑Pack – Iced Noir Crystal; Iced Caramel Chill – Cold Crystal Dome Cup… |\n\nSo, in total we sell **14 distinct designer cup editions** (the remaining items like sleeves are separate “bespoke” accessories)."
+    },
+    {
+      "q_num": 19,
+      "key_label": "Key-2 OpenRouter",
+      "question": "What is today's date, and if I order Hazelnut Cold Brew 6-pack today, what discount code applies?",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-012",
+          "kb-006",
+          "kb-004"
+        ],
+        "recent_history_turns": 0,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1418,
+      "output_tokens": 632,
+      "latency_s": 3.16,
+      "est_cost_inr": 0.0,
+      "answer": "**Today’s date:** Tuesday, 15 December 2026 (2026‑12‑15)\n\n**Discount code for Hazelnut Cold Brew 6‑pack (₹570):**  \nThe coupon **BREW15** gives a flat **15% off** on orders above ₹499. Since ₹570 is above that threshold, you can use **BREW15** at checkout for a 15% discount on this order.  \n\n*(Note: Only one promo code applies per order. No active seasonal “Buy 2 Get 1 Free” banner was mentioned for today.)*"
+    },
+    {
+      "q_num": 20,
+      "key_label": "Key-2 OpenRouter",
+      "question": "Compare the prices, stock, and caffeine of Classic Cold Brew 6-pack and Hazelnut Cold Brew 6-pack.",
+      "preferred_tier": "strong",
+      "route_reason": "complex-or-sensitive",
+      "slot_used": "openrouter-backup",
+      "model_used": "openrouter/free",
+      "sources_used": {
+        "store_sql": true,
+        "kb_ids": [
+          "kb-006",
+          "kb-011",
+          "kb-016"
+        ],
+        "recent_history_turns": 0,
+        "rag_history_turns": 0
+      },
+      "input_tokens": 1312,
+      "output_tokens": 1343,
+      "latency_s": 48.47,
+      "est_cost_inr": 0.0,
+      "answer": "Here's how the two 6-packs compare:\n\n| | Classic Cold Brew (200 ml × 6) | Hazelnut Cold Brew (200 ml × 6) |\n|---|---|---|\n| Price | ₹540 (MRP ₹600) | ₹570 (MRP ₹630) |\n| Stock | 120 units in stock | 85 units in stock |\n| Caffeine | ~150 mg per 200 ml bottle | ~150 mg per 200 ml bottle (same as Classic) |\n| Other notes | Filtered water + 100% Arabica coffee, 0g sugar, ~5 kcal per bottle; dairy-free & vegan | Adds natural hazelnut flavouring, no added sugar; dairy-free & vegan |\n\nKey takeaways:\n- **Price:** Hazelnut costs ₹30 more (₹570 vs ₹540).\n- **Stock:** Classic has more available (120 vs 85 units).\n- **Caffeine:** Both are about the same — roughly 150 mg per 200 ml bottle; the packs contain 6 bottles each.\n\nNote: Daily Brew doesn't currently offer decaf, and all blends use 100% Arabica coffee.\n\nIs there anything else you'd like to compare — e.g., the vessel editions of these same 6-packs?"
+    }
+  ]
+}

@@ -138,11 +138,19 @@ class AssistantRouter:
 
             orders = cached.get("orders", [])
             if orders:
-                detected_phone = orders[0].get("customer_phone")
-                latest = orders[0]
+                latest = next(
+                    (
+                        o
+                        for o in orders
+                        if str(o.get("order_id", "")).upper() == entity
+                        or (o.get("awb") and str(o.get("awb", "")).upper() == entity)
+                    ),
+                    orders[0],
+                )
+                detected_phone = latest.get("customer_phone")
                 blocks.append(
-                    f"Order lookup for '{entity}' (showing {len(orders)} order(s), newest first):\n"
-                    f"- Latest order {latest['order_id']}: status={latest['status']}, "
+                    f"Order lookup for '{entity}' (matching {len(orders)} account order(s)):\n"
+                    f"- Matched order {latest['order_id']}: status={latest['status']}, "
                     f"courier={latest['courier'] or 'pending'}, awb={latest['awb'] or 'pending'}, "
                     f"items={latest['items']}, total=₹{latest['total']}, "
                     f"created_at={latest['created_at']}, late_gt_7_days={latest['late_shipment_flag']}\n"
